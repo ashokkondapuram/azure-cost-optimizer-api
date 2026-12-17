@@ -632,3 +632,22 @@ def test_worker_stall_allows_retry(monkeypatch):
     assert enqueued is True
     assert payload["status"] == "accepted"
     thread_cls.assert_called_once()
+
+
+def test_status_adopts_terminal_db_row_when_memory_is_stale(monkeypatch):
+    """Worker in another process (Kafka) completes only in DB; memory must not stay 'queued'."""
+    import app.sync_orchestrator as so
+
+    state = so._new_pipeline_state(SUBSCRIPTION_ID)
+    done = dict(state, status="completed", current_stage="completed", progress_pct=100)
+    with so._lock:
+        so._pipeline_by_sub[SUBSCRIPTION_ID] = state
+        so._pending.add(SUBSCRIPTION_ID)
+    monkeypatch.setattr(so, "expire_stale_pipeline_runs", lambda **_k: [])
+    monkeypatch.setattr(so, "_load_pipeline_from_db", lambda _sub: done)
+
+    result = get_pipeline_status(SUBSCRIPTION_ID, resume=False)
+
+    assert result["status"] == "completed"
+    assert result["pending"] is False
+    assert not is_full_sync_pending(SUBSCRIPTION_ID)

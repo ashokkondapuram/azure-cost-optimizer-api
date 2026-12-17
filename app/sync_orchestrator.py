@@ -729,6 +729,19 @@ def get_pipeline_status(subscription_id: str, *, resume: bool = True) -> dict[st
     with _lock:
         state = _pipeline_by_sub.get(sub)
         pending_local = sub in _pending
+    if state and state.get("status") in {"queued", "running"}:
+        # A worker in another process (Kafka dispatch) finishes only in the DB; don't serve stale memory.
+        db_state = _load_pipeline_from_db(sub)
+        if (
+            db_state
+            and db_state.get("pipeline_id") == state.get("pipeline_id")
+            and db_state.get("status") not in {"queued", "running"}
+        ):
+            with _lock:
+                if _pipeline_by_sub.get(sub) is state:
+                    del _pipeline_by_sub[sub]
+                _pending.discard(sub)
+            return _serialize_pipeline(db_state)
     if state:
         if (
             resume
