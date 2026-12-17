@@ -13,6 +13,8 @@ from typing import Any, Literal
 import requests
 import structlog
 
+from app.mock_azure import mock_enabled, retail_prices_page
+
 log = structlog.get_logger()
 
 RETAIL_PRICES_BASE = "https://prices.azure.com/api/retail/prices"
@@ -43,7 +45,7 @@ def _int_env(name: str, default: int) -> int:
 
 def retail_price_query_delay_sec() -> float:
     """Minimum pause between Retail Prices API calls (429 avoidance)."""
-    return _float_env("RETAIL_PRICE_QUERY_DELAY_SEC", 0.5)
+    return 0.0 if mock_enabled() else _float_env("RETAIL_PRICE_QUERY_DELAY_SEC", 0.5)
 
 
 def retail_price_max_retries() -> int:
@@ -128,6 +130,8 @@ def _retry_after_seconds(response: requests.Response, attempt: int) -> float:
 
 def _get_retail_page(url: str, *, params: dict[str, str] | None, label: str) -> requests.Response:
     """GET one retail prices page with throttle and 429 retries."""
+    if mock_enabled():
+        return retail_prices_page(params)
     max_retries = retail_price_max_retries()
     for attempt in range(max_retries):
         _pause_between_retail_requests(label)

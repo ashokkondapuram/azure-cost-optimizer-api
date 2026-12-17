@@ -15,6 +15,7 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.mock_azure import MockCredential, mock_enabled
 from app.azure_token_cache import (
     REFRESH_MARGIN_SECONDS,
     clear_token_cache,
@@ -58,6 +59,8 @@ def resolve_default_auth_mode() -> str:
 
 def build_credential(config: dict):
     """Build an Azure credential from a settings config dict."""
+    if mock_enabled():
+        return MockCredential()
     mode = (config.get("auth_mode") or DEFAULT_AUTH_MODE).strip()
 
     if mode == "managed_identity":

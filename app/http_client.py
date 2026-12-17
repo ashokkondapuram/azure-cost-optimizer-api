@@ -29,6 +29,8 @@ from tenacity import (
 )
 import structlog
 
+from app.mock_azure import mock_enabled, mock_transport
+
 log = structlog.get_logger()
 BASE = "https://management.azure.com"
 
@@ -135,6 +137,7 @@ def _get_http_client() -> httpx.Client:
     with _client_lock:
         if _http_client is None:
             _http_client = httpx.Client(
+                transport=mock_transport() if mock_enabled() else None,
                 http2=_HTTP2,
                 limits=httpx.Limits(
                     max_connections=20,

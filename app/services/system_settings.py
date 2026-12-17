@@ -230,6 +230,10 @@ def build_database_url(config: dict) -> str:
 
 def test_azure_connection(config: dict) -> dict:
     import requests
+    from app.mock_azure import mock_enabled
+
+    if mock_enabled():
+        return {"ok": True, "message": "Mock Azure mode (AZURE_MOCK_MODE) - no real Azure connection."}
     from app.auth import build_credential
 
     mode = config.get("auth_mode") or "managed_identity"

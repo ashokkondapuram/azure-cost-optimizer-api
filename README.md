@@ -57,3 +57,12 @@ pytest tests/
 - Root `.env.example` — bare-metal / single-process dev
 - `docker/.env.example` — Docker stack (Postgres, auth, workers)
 - See [docker/README.md](docker/README.md) for profiles (`dev` vs `prod`)
+
+### Mock Azure mode
+
+Set `AZURE_MOCK_MODE=true` (default `false`; enabled in the Docker `.env.example` files) to run the whole app
+without Azure credentials. The credential, every ARM / Cost Management / Monitor / Advisor call and the public
+Retail Prices API are answered from deterministic fixtures in `data/mock_azure/` (2 subscriptions, 5 resource
+groups, ~50 resources with 90 days of costs and metrics, including idle VMs, unattached disks, oversized App
+Service plans and orphaned public IPs). Real parsing, persistence and analysis still run. Regenerate the fixtures
+with `python scripts/gen_mock_azure.py`. Trigger a sync with `POST /sync/full?subscription_id=<id>&wait=true`.

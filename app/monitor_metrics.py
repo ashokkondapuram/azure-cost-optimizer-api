@@ -473,7 +473,7 @@ def metric_value_from_monitor_payload(
         return None
     requested = _aggregation_value_key(aggregation)
     preferred = [requested]
-    for agg in ("Total", "Average", "Maximum", "Minimum", "Count"):
+    for agg in ("Average", "Total", "Maximum", "Minimum", "Count"):
         key = agg.lower()
         if key not in preferred:
             preferred.append(key)

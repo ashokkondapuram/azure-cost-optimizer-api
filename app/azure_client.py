@@ -23,6 +23,8 @@ from azure.mgmt.resource import ResourceManagementClient, SubscriptionClient
 from azure.mgmt.sql import SqlManagementClient
 from azure.mgmt.storage import StorageManagementClient
 
+from app.mock_azure import mock_enabled, mock_subscription_ids
+
 
 @lru_cache(maxsize=1)
 def _get_credential():
@@ -33,6 +35,8 @@ def _get_credential():
 @lru_cache(maxsize=1)
 def _build_all_clients() -> dict[str, Any]:
     cred = _get_credential()
+    if mock_enabled():  # no SDK clients: nothing may reach Azure in mock mode
+        return {"credential": cred, "subscription_ids": mock_subscription_ids()}
     sub_client = SubscriptionClient(cred)
     subscription_ids = [s.subscription_id for s in sub_client.subscriptions.list()]
 

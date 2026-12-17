@@ -18,6 +18,7 @@ from app.cost_utils import (
     summarize_cost_response,
 )
 from app.http_client import BASE, AzureAPIError, _request, clear_cache as clear_arm_cache
+from app.mock_azure import mock_enabled
 
 log = structlog.get_logger()
 
@@ -75,7 +76,7 @@ def _int_env(name: str, default: int) -> int:
 
 def cost_query_delay_sec() -> float:
     """Minimum pause between Cost Management API calls (429 avoidance)."""
-    return _float_env("COST_QUERY_DELAY_SEC", 10.0)
+    return 0.0 if mock_enabled() else _float_env("COST_QUERY_DELAY_SEC", 10.0)
 
 
 def cost_rg_batch_size() -> int:
@@ -90,7 +91,7 @@ def cost_resource_type_batch_size() -> int:
 
 def cost_page_delay_sec() -> float:
     """Extra pause between paginated Cost Management query pages (after throttle)."""
-    return _float_env("COST_PAGE_DELAY_SEC", 4.0)
+    return 0.0 if mock_enabled() else _float_env("COST_PAGE_DELAY_SEC", 4.0)
 
 
 def cost_429_cooldown_sec() -> float:

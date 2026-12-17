@@ -75,17 +75,21 @@ class EngineAnalysisHelpers:
             confidence_score=confidence,
             action_priority=priority,
             impact=impact,
-            evidence=enrich_evidence(
-                rule.id,
-                merged_evidence,
-                {
-                    "rule_id": rule.id,
-                    "resource_id": rid,
-                    "resource_type": resource.get("type") or "",
-                    "detail": detail,
-                    "estimated_savings_usd": round(savings, 2),
-                },
-            ),
+            evidence={
+                **enrich_evidence(
+                    rule.id,
+                    merged_evidence,
+                    {
+                        "rule_id": rule.id,
+                        "resource_id": rid,
+                        "resource_type": resource.get("type") or "",
+                        "detail": detail,
+                        "estimated_savings_usd": round(savings, 2),
+                    },
+                ),
+                # Provenance required by recommendation_output.is_actionable_recommendation.
+                "rule_source": "rule_engine",
+            },
             tags=resource.get("tags") or {},
             detected_at=datetime.now(timezone.utc).isoformat(),
             related_resource_ids=list(related_resource_ids or []),

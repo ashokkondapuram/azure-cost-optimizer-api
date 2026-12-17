@@ -27,9 +27,8 @@ def parallel_fetch(
 
     workers = min(max_workers or _SYNC_WORKERS, len(specs))
     results: dict[str, Any] = {}
-    ctx = contextvars.copy_context()
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {pool.submit(ctx.run, fn): key for key, fn in specs}
+        futures = {pool.submit(contextvars.copy_context().run, fn): key for key, fn in specs}
         for future in as_completed(futures):
             key = futures[future]
             results[key] = future.result()
