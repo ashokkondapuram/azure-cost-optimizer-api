@@ -25,7 +25,7 @@ from tenacity import (
     retry,
     stop_after_attempt,
     wait_exponential_jitter,
-    retry_if_exception_type,
+    retry_if_exception,
 )
 import structlog
 
@@ -35,7 +35,7 @@ log = structlog.get_logger()
 BASE = "https://management.azure.com"
 
 # Transient statuses worth retrying.
-_RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+_RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
 
 
 def _int_env(name: str, default: int) -> int:
@@ -56,7 +56,7 @@ def _bool_env(name: str, default: bool) -> bool:
 _MAX_CONCURRENCY = _int_env("ARM_MAX_CONCURRENCY", 4)        # simultaneous in-flight calls
 _RATE_PER_SEC    = _int_env("ARM_REQUESTS_PER_SEC", 4)       # sustained request rate
 _BURST           = _int_env("ARM_BURST", 4)                  # token-bucket capacity
-_REMAINING_FLOOR = _int_env("ARM_REMAINING_THRESHOLD", 500)  # start slowing below this budget
+_REMAINING_FLOOR = _int_env("ARM_REMAINING_THRESHOLD", 50)   # start slowing below this budget (ARM bucket is 250, refills 25/s)
 _MAX_ATTEMPTS    = _int_env("ARM_MAX_ATTEMPTS", 8)
 _CACHE_TTL       = _int_env("ARM_CACHE_TTL_SECONDS", 120)    # 0 disables the read cache
 _PAGE_DELAY_SEC  = max(0.0, _int_env("ARM_PAGE_DELAY_MS", 150) / 1000.0)
@@ -210,6 +210,23 @@ def _extend_global_cooldown(seconds: float) -> None:
         _cooldown_logged = False
 
 
+def _retry_after_seconds(resp: httpx.Response) -> float:
+    """Largest numeric back-off across ``Retry-After`` and Cost Management's
+    ``x-ms-ratelimit-microsoft.costmanagement-*-retry-after`` headers (values like
+    ``none`` or HTTP dates are ignored)."""
+    waits = [0.0]
+    for name, raw in resp.headers.items():
+        key = name.lower()
+        if key == "retry-after" or (
+            key.startswith("x-ms-ratelimit-microsoft.costmanagement-") and key.endswith("-retry-after")
+        ):
+            try:
+                waits.append(float(raw))
+            except (TypeError, ValueError):
+                pass
+    return max(waits)
+
+
 def _raise_for(resp: httpx.Response):
     if resp.is_success:
         return
@@ -235,8 +252,8 @@ def _adaptive_throttle(resp: httpx.Response) -> None:
     except (TypeError, ValueError):
         return
     if rem < _REMAINING_FLOOR:
-        # The closer to zero, the longer we wait (capped at 10s).
-        delay = min(10.0, (_REMAINING_FLOOR - rem) / _REMAINING_FLOOR * 10.0)
+        # The closer to zero, the longer we wait (capped at 2s; the bucket refills 25/s).
+        delay = min(2.0, (_REMAINING_FLOOR - rem) / _REMAINING_FLOOR * 2.0)
         global _last_budget_log_at
         now = time.monotonic()
         with _budget_log_lock:
@@ -247,7 +264,8 @@ def _adaptive_throttle(resp: httpx.Response) -> None:
 
 
 @retry(
-    retry=retry_if_exception_type(AzureAPIError),
+    # Only transient failures: 400/401/403/404 are deterministic and must surface immediately.
+    retry=retry_if_exception(lambda e: isinstance(e, AzureAPIError) and e.status in _RETRYABLE_STATUS),
     stop=stop_after_attempt(_MAX_ATTEMPTS),
     wait=wait_exponential_jitter(initial=2, max=60),
     reraise=True,
@@ -279,7 +297,7 @@ def _request(method: str, url: str, headers: dict, params: dict = None,
         with _slots:
             resp = _do_request()
     if resp.status_code in _RETRYABLE_STATUS:
-        retry_after = int(resp.headers.get("Retry-After", 0) or 0)
+        retry_after = _retry_after_seconds(resp)
         log.warning(
             "arm_retryable",
             status=resp.status_code,

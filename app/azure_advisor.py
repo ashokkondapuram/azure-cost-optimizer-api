@@ -23,7 +23,10 @@ class AdvisorClient:
         self._headers = headers
 
     def _post(self, url: str, params: dict[str, str] | None = None) -> dict[str, Any]:
-        """POST that tolerates empty 202/204 Advisor generate responses."""
+        """POST that tolerates empty 202/204 Advisor generate responses.
+
+        Returns the 202 ``Location`` (operation status URL) when Azure sends one.
+        """
         _wait_for_global_cooldown()
         _bucket.acquire()
         with _slots:
@@ -33,12 +36,22 @@ class AdvisorClient:
         if resp.status_code in {429, 500, 502, 503, 504}:
             raise AzureAPIError(resp.status_code, "Retryable", resp.text[:200])
         _raise_for(resp)
+        accepted = {"status": "accepted", "location": resp.headers.get("Location")}
         if resp.status_code in {200, 202, 204} and not resp.content:
-            return {"status": "accepted"}
+            return accepted
         try:
             return resp.json()
         except Exception:
-            return {"status": "accepted"}
+            return accepted
+
+    def _operation_pending(self, location: str) -> bool:
+        """True while the generate operation still answers 202."""
+        _wait_for_global_cooldown()
+        _bucket.acquire()
+        with _slots:
+            resp = _get_http_client().get(location, headers=self._headers)
+        _raise_for(resp)
+        return resp.status_code == 202
 
     def list_recommendations(
         self,
@@ -60,7 +73,7 @@ class AdvisorClient:
         sub = subscription_id.strip().lower()
         url = (
             f"{BASE}/subscriptions/{sub}/providers/Microsoft.Advisor/"
-            "recommendations/generate"
+            "generateRecommendations"
         )
         params = {"api-version": ADVISOR_API_VERSION}
         try:
@@ -78,22 +91,17 @@ class AdvisorClient:
         max_wait_seconds: int = GENERATE_MAX_WAIT_SECONDS,
         poll_seconds: int = GENERATE_POLL_SECONDS,
     ) -> dict[str, Any]:
-        """Trigger generate and poll list until recommendations refresh or timeout."""
+        """Trigger generate, poll the 202 ``Location`` operation until it finishes, then list once."""
         result = self.generate_recommendations(subscription_id)
+        location = result.get("location")
         deadline = time.monotonic() + max(0, max_wait_seconds)
-        before_count = len(self.list_recommendations(subscription_id, use_cache=False))
-        while time.monotonic() < deadline:
-            time.sleep(poll_seconds)
-            after = self.list_recommendations(subscription_id, use_cache=False)
-            if len(after) != before_count:
+        while location and self._operation_pending(location):
+            if time.monotonic() >= deadline:
                 return {
                     **result,
-                    "status": "completed",
-                    "recommendation_count": len(after),
+                    "status": "timeout",
+                    "message": "Generation started; recommendations may still be updating.",
                 }
-        return {
-            **result,
-            "status": "timeout",
-            "recommendation_count": before_count,
-            "message": "Generation started; recommendations may still be updating.",
-        }
+            time.sleep(poll_seconds)
+        count = len(self.list_recommendations(subscription_id, use_cache=False))
+        return {**result, "status": "completed", "recommendation_count": count}

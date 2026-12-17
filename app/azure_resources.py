@@ -10,6 +10,8 @@ Improvements:
   - list_all_resources_parallel() fans out resource-type fetches concurrently.
 """
 import concurrent.futures
+import re
+from datetime import datetime, timedelta, timezone
 import os
 import structlog
 from app.auth import auth_headers
@@ -56,6 +58,20 @@ _PARALLEL_RESOURCE_TYPES = [
     "Microsoft.KeyVault/vaults",
     "Microsoft.ContainerRegistry/registries",
 ]
+
+
+_MONITOR_RETENTION = timedelta(days=93)  # platform metrics retention
+
+
+def monitor_timespan(timespan: str) -> str:
+    """Azure Monitor wants ``start/end`` ISO times, not a bare duration; cap at 93-day retention."""
+    m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?", (timespan or "").strip().upper())
+    if not m or not any(m.groups()):
+        return timespan  # already start/end (or unparseable): pass through
+    days, hours, minutes = (int(g or 0) for g in m.groups())
+    span = min(timedelta(days=days, hours=hours, minutes=minutes), _MONITOR_RETENTION)
+    end = datetime.now(timezone.utc).replace(microsecond=0)
+    return f"{end - span:%Y-%m-%dT%H:%M:%SZ}/{end:%Y-%m-%dT%H:%M:%SZ}"
 
 
 def _rg_from_id(resource_id: str) -> str:
@@ -582,7 +598,7 @@ class AzureResourcesClient:
         params = {
             "api-version": MONITOR_METRICS_API_VERSION,
             "metricnames": ",".join(metric_names),
-            "timespan": timespan,
+            "timespan": monitor_timespan(timespan),
             "interval": interval,
             "aggregation": aggregation,
         }

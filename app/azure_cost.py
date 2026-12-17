@@ -411,6 +411,31 @@ def _query_body(
     return body
 
 
+def _with_resource_columns(response: dict) -> dict:
+    """Append ResourceType and ResourceGroup columns derived from each row's ResourceId."""
+    props = response.get("properties") or {}
+    columns = list(props.get("columns") or [])
+    names = [c.get("name") if isinstance(c, dict) else str(c) for c in columns]
+    if "ResourceId" not in names or "ResourceType" in names:
+        return response
+    idx = names.index("ResourceId")
+
+    def derive(resource_id: str) -> list[str]:
+        parts = [p for p in (resource_id or "").split("/") if p]
+        low = [p.lower() for p in parts]
+        rg = parts[low.index("resourcegroups") + 1] if "resourcegroups" in low[:-1] else ""
+        if "providers" not in low:
+            return ["", rg]
+        tail = parts[len(low) - low[::-1].index("providers"):]  # after the last "providers"
+        return ["/".join([tail[0]] + tail[1::2]).lower() if tail else "", rg]
+
+    rows = [list(r) + derive(str(r[idx])) for r in props.get("rows") or []]
+    return {
+        **response,
+        "properties": {**props, "columns": columns + [{"name": "ResourceType"}, {"name": "ResourceGroup"}], "rows": rows},
+    }
+
+
 def _column_index(columns: list[dict]) -> dict[str, int]:
     return {
         (c.get("name") if isinstance(c, dict) else str(c)): i
@@ -629,16 +654,16 @@ class AzureCostClient:
         resource_groups: list[str] | None = None,
     ) -> dict:
         scope = _normalize_scope("", subscription_id)
+        # Cost Management allows at most 2 groupBy clauses: ResourceType and
+        # ResourceGroup are derived from the ResourceId path afterwards.
         group_by = [
             {"type": "Dimension", "name": "ResourceId"},
-            {"type": "Dimension", "name": "ResourceType"},
-            {"type": "Dimension", "name": "ResourceGroupName"},
             {"type": "Dimension", "name": "ServiceName"},
         ]
         rg_names = sorted({(rg or "").strip() for rg in (resource_groups or []) if (rg or "").strip()})
         if not rg_names:
             body = _query_body(timeframe=timeframe, granularity="None", group_by=group_by)
-            return self._query(scope, body, throttle_label="by_resource")
+            return _with_resource_columns(self._query(scope, body, throttle_label="by_resource"))
 
         batch_size = cost_rg_batch_size()
         batches = [rg_names[i:i + batch_size] for i in range(0, len(rg_names), batch_size)]
@@ -668,7 +693,7 @@ class AzureCostClient:
             rows=row_count,
             batches=len(batches),
         )
-        return merged
+        return _with_resource_columns(merged)
 
     def query_cost_mtd_breakdown(
         self,

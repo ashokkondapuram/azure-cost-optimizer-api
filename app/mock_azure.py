@@ -191,6 +191,8 @@ def _cost_query(sub: str, body: dict):
     ds = body.get("dataset") or {}
     gran = (ds.get("granularity") or "None").lower()
     groups = [(g.get("name") or "") for g in ds.get("grouping") or []]
+    if len(groups) > 2:  # documented Cost Management limit
+        return _error(400, "BadRequest", "Query can have up to 2 group by clauses.")
     aggs = [a.get("name") or "PreTaxCost" for a in (ds.get("aggregation") or {"x": {"name": "PreTaxCost"}}).values()]
     origin = _series_start()
     totals: dict[tuple, float] = {}

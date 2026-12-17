@@ -13,6 +13,7 @@ log = structlog.get_logger()
 CAPACITY_API_VERSION = "2022-11-01"
 CONSUMPTION_API_VERSION = "2023-11-01"
 BILLING_BENEFITS_API_VERSION = "2022-11-01"
+RECOMMENDATIONS_API_VERSION = "2024-08-01"
 
 
 class ReservationsClient:
@@ -32,9 +33,15 @@ class ReservationsClient:
             return []
 
     def list_reservations(self, subscription_id: str) -> list[dict[str, Any]]:
+        """Tenant-scoped list (needs tenant Reservation Reader), filtered client-side to this subscription."""
         sub = subscription_id.strip().lower()
-        url = f"{BASE}/subscriptions/{sub}/providers/microsoft.capacity/reservations"
-        return self._safe_pages(url, {"api-version": CAPACITY_API_VERSION}, label="reservations")
+        url = f"{BASE}/providers/Microsoft.Capacity/reservations"
+        items = self._safe_pages(url, {"api-version": CAPACITY_API_VERSION}, label="reservations")
+        return [
+            r for r in items
+            if (r.get("properties") or {}).get("appliedScopeType") == "Shared"
+            or any(sub in str(s).lower() for s in (r.get("properties") or {}).get("appliedScopes") or [])
+        ]
 
     def list_reservation_summaries(
         self,
@@ -89,10 +96,10 @@ class ReservationsClient:
     ) -> list[dict[str, Any]]:
         """Azure Capacity reservation purchase recommendations for a subscription."""
         sub = subscription_id.strip().lower()
-        url = f"{BASE}/subscriptions/{sub}/providers/microsoft.capacity/reservationRecommendations"
-        params: dict[str, str] = {"api-version": CAPACITY_API_VERSION}
+        url = f"{BASE}/subscriptions/{sub}/providers/Microsoft.Consumption/reservationRecommendations"
+        params: dict[str, str] = {"api-version": RECOMMENDATIONS_API_VERSION}
         if scope:
-            params["scope"] = scope
+            params["$filter"] = f"properties/scope eq '{scope}'"
         return self._safe_pages(url, params, label="reservationRecommendations")
 
 
@@ -210,7 +217,7 @@ def normalize_reservation_recommendation(item: dict[str, Any]) -> dict[str, Any]
     elif "60" in lookback:
         period_days = 60
     monthly_saving = round((period_saving or 0) * 30 / max(period_days, 1), 2) if period_saving else 0.0
-    sku = props.get("skuName") or props.get("sku") or {}
+    sku = props.get("skuName") or props.get("sku") or item.get("sku") or {}
     sku_name = sku.get("name") if isinstance(sku, dict) else str(sku or "")
     return {
         "id": item.get("id") or item.get("name") or "",
