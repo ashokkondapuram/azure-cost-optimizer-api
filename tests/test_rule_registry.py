@@ -8,7 +8,7 @@ from app.cost_export_recommendations import (
     effective_cost_export_rules,
 )
 from app.optimizer.engine import OptimizationEngine, Finding
-from app.optimizer.rule_catalog import list_all_rules, serialize_cost_export_rule
+from app.optimizer.rule_catalog import RULE_ALIASES, list_all_rules, serialize_cost_export_rule
 from app.optimizer.rule_overrides import apply_rule_overrides
 from app.optimizer.rule_registry import ALL_KNOWN_RULE_IDS, is_known_rule, rule_engine_tier
 from app.optimizer.rules import DEFAULT_RULES
@@ -17,7 +17,9 @@ from app.optimizer.rules import DEFAULT_RULES
 def test_all_cost_export_rules_in_registry():
     for rule in COST_EXPORT_RULES_BY_ID.values():
         assert is_known_rule(rule.id)
-        assert rule_engine_tier(rule.id) == "cost_export"
+        # Aliased ids (e.g. IDLE_NAT_GATEWAY) resolve to their canonical extended rule.
+        expected = rule_engine_tier(RULE_ALIASES[rule.id]) if rule.id in RULE_ALIASES else "cost_export"
+        assert rule_engine_tier(rule.id) == expected
 
 
 def test_catalog_includes_cost_export_rules():

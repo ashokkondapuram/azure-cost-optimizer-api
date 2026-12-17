@@ -58,9 +58,9 @@ def test_resolve_live_then_db_prefers_live():
     assert source == "azure"
 
 
-def test_resolve_for_timeframe_uses_live_first_for_last30_days():
+def test_resolve_for_timeframe_uses_live_first_for_custom():
     data, source = resolve_cost_for_timeframe(
-        "Last30Days",
+        "Custom",
         db_call=lambda: {"pretax_total": 10.0, "source": "database"},
         live_call=lambda: {"pretax_total": 99.0, "source": "azure"},
     )

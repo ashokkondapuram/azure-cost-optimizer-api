@@ -21,7 +21,7 @@ from app.vmss_metrics_catalog import load_vmss_specifications, parse_vmss_arm
 
 
 def test_catalog_json_files_load():
-    assert load_vm_specifications().get("schema_version") == 1
+    assert load_vm_specifications().get("schemaVersion") == "1.0.0"
     assert load_vmss_specifications().get("service")
     assert load_disk_specifications().get("disk_types")
     assert load_snapshot_specifications().get("retention_policy")

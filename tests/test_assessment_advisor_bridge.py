@@ -98,6 +98,7 @@ class _AdvisorSubEngine(ResourceSubEngine):
 def test_sub_engine_merges_advisor_reliability_findings():
     assessment = {
         "_file": "disk-assessment.json",
+        "resourceType": "Microsoft.Compute/disks",
         "recommendationRules": [
             {
                 "id": "disk_cost_rule",

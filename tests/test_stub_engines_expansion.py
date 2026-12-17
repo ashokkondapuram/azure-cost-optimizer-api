@@ -95,7 +95,7 @@ def test_threshold_json_files_load():
         "network/frontdoor",
     ):
         specs = load_service_specifications(canonical)
-        assert specs.get("schema_version") == 1
+        assert specs.get("schemaVersion") == "1.0.0"
         th = optimization_thresholds(canonical)
         assert th.get("min_monthly_cost_usd", 0) > 0
 

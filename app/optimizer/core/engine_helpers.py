@@ -8,11 +8,7 @@ from app.finding_evidence import enrich_evidence
 from app.optimizer.engine_filters import effective_severity
 from app.optimizer.advanced_rules import AdvancedRule
 from app.optimizer.core.finding import ExtendedFinding
-from app.optimizer.resource_engines.compute.vm.helpers import (
-    emit_vm_sizing_finding,
-    vm_catalog,
-    vm_utilization,
-)
+from app.optimizer.resource_engines.compute.vm import helpers as _vm_helpers  # lazy attrs: avoids import cycle
 
 
 class EngineAnalysisHelpers:
@@ -22,13 +18,13 @@ class EngineAnalysisHelpers:
     _vm_catalog_cache: dict[tuple[str, str], list[dict[str, Any]]]
 
     def _vm_catalog(self, subscription_id: str, location: str) -> list[dict[str, Any]]:
-        return vm_catalog(self, subscription_id, location)
+        return _vm_helpers.vm_catalog(self, subscription_id, location)
 
     def _vm_utilization(self, vm: dict, vm_metrics: dict[str, dict]):
-        return vm_utilization(self, vm, vm_metrics)
+        return _vm_helpers.vm_utilization(self, vm, vm_metrics)
 
     def _emit_vm_sizing_finding(self, **kwargs) -> ExtendedFinding | None:
-        return emit_vm_sizing_finding(self, **kwargs)
+        return _vm_helpers.emit_vm_sizing_finding(self, **kwargs)
 
     def _finding(
         self,

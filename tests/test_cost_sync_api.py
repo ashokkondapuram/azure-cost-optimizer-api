@@ -62,7 +62,9 @@ def test_cost_sync_wait_true_runs_inline():
     sub = SUBSCRIPTION_ID.lower()
     synced = {"api_rows": 3, "cost_by_service": 2}
     with patch("app.routers.costs._scoped_subscription", return_value=sub):
-        with patch("app.routers.costs.sync_costs", return_value=synced) as run_sync:
+        with patch("app.routers.costs.arm_bearer_token", return_value="tok"), patch(
+            "app.routers.costs.sync_costs", return_value=synced
+        ) as run_sync:
             res = client.post(
                 "/api/costs/sync",
                 params={"subscription_id": SUBSCRIPTION_ID, "wait": "true"},

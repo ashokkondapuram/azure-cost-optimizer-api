@@ -31,6 +31,8 @@ import AzCDNProfiles from 'react-az-icons/dist/components/AzCDNProfiles';
 import AzFirewalls from 'react-az-icons/dist/components/AzFirewalls';
 import AzExpressRouteCircuits from 'react-az-icons/dist/components/AzExpressRouteCircuits';
 import AzVPNGateway from 'react-az-icons/dist/components/AzVPNGateway';
+import AzRouteTables from 'react-az-icons/dist/components/AzRouteTables';
+import AzTrafficManager from 'react-az-icons/dist/components/AzTrafficManager';
 import AzSQLServer from 'react-az-icons/dist/components/AzSQLServer';
 import AzCosmosDB from 'react-az-icons/dist/components/AzCosmosDB';
 import AzDatabasePostgreSQLServer from 'react-az-icons/dist/components/AzDatabasePostgreSQLServer';
@@ -107,6 +109,8 @@ export const ICON_COMPONENTS = {
   firewall: AzFirewalls,
   expressRoute: AzExpressRouteCircuits,
   vpnGateway: AzVPNGateway,
+  routeTable: AzRouteTables,
+  trafficManager: AzTrafficManager,
   sql: AzSQLServer,
   cosmosdb: AzCosmosDB,
   postgresql: AzDatabasePostgreSQLServer,
@@ -177,6 +181,8 @@ export const CANONICAL_TYPE_KEYS = {
   'network/firewall': 'firewall',
   'network/expressroute': 'expressRoute',
   'network/vpngateway': 'vpnGateway',
+  'network/routetable': 'routeTable',
+  'network/trafficmanager': 'trafficManager',
   'network/cdn': 'cdn',
   'database/sql': 'sql',
   'database/cosmosdb': 'cosmosdb',
