@@ -35,3 +35,5 @@ alembic/versions/*.pyc
 # OS
 .DS_Store
 Thumbs.db
+node_modules/
+azurefinops.db*
