@@ -31,6 +31,8 @@ from costoptimizer_core.registry import all_service_configs, get_service_by_api_
 
 CORE_SERVICE_URL = os.getenv("CORE_SERVICE_URL", os.getenv("AUTH_SERVICE_URL", "http://127.0.0.1:8010")).rstrip("/")
 INVENTORY_SERVICE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://127.0.0.1:8012").rstrip("/")
+# Compose stacks without the per-resource services (e.g. Docker Desktop) set this to 0 so /api/resources/* falls back to inventory.
+MIGRATED_SERVICES_ENABLED = os.getenv("GATEWAY_MIGRATED_SERVICES_ENABLED", "1") != "0"
 METRICS_SERVICE_URL = os.getenv("METRICS_SERVICE_URL", "http://127.0.0.1:8014").rstrip("/")
 COST_SERVICE_URL = os.getenv("COST_SERVICE_URL", "http://127.0.0.1:8011").rstrip("/")
 GATEWAY_PORT = int(os.getenv("PORT", "8080"))
@@ -435,7 +437,7 @@ def _resolve_resource_upstream(path: str) -> tuple[str, str] | None:
     cfg, tail = _resolve_resource_service(api_slug, remainder)
     prefix = f"/api/resources/{cfg.api_slug if cfg else api_slug}"
     route = _resource_route_table().get(prefix, {})
-    migrated = bool(route.get("migrated") or (cfg and cfg.migrated))
+    migrated = MIGRATED_SERVICES_ENABLED and bool(route.get("migrated") or (cfg and cfg.migrated))
 
     if migrated and cfg:
         upstream_path = "/v1/resources"
@@ -456,7 +458,7 @@ async def _handle_resource_proxy(api_slug: str, request: Request, path: str = ""
     cfg, remainder = _resolve_resource_service(api_slug, path)
     prefix = f"/api/resources/{cfg.api_slug if cfg else api_slug}"
     route = _resource_route_table().get(prefix, {})
-    migrated = bool(route.get("migrated") or (cfg and cfg.migrated))
+    migrated = MIGRATED_SERVICES_ENABLED and bool(route.get("migrated") or (cfg and cfg.migrated))
 
     if migrated and cfg:
         upstream_base = cfg.base_url

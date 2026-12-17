@@ -104,6 +104,7 @@ def _should_protect(path: str) -> bool:
         "/pipeline",
         "/savings-planner",
         "/global-health",
+        "/maintenance",
     )
     return any(path.startswith(root) for root in protected_roots)
 

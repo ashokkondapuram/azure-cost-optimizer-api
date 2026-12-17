@@ -213,6 +213,7 @@ Commands:
   shell-analysis Open a shell in the analysis-service container (microservices profile)
   shell-metrics Open a shell in the metrics-service container (microservices profile)
   shell-inventory Open a shell in the inventory-service container (microservices profile)
+  e2e         Start stack in AZURE_MOCK_MODE, seed mock data, run Playwright tests (e2e/)
   help        Show this help
 
 Setup:
@@ -281,6 +282,17 @@ EOF
     fi
     compose start "$@"
   ;;
+  e2e)
+    # Playwright journeys against the stack in mock mode. E2E_NO_BUILD=1 skips the image build.
+    require_postgres_password
+    export AZURE_MOCK_MODE=true
+    if [[ "${E2E_NO_BUILD:-0}" == "1" ]]; then compose up -d --no-build; else compose up -d --build; fi
+    cd "${REPO_ROOT}/e2e"
+    [[ -d node_modules ]] || npm ci
+    npx playwright install chromium
+    # global-setup waits for the gateway, seeds mock data (idempotent) and logs in.
+    npx playwright test "$@"
+    ;;
   down)
     ensure_compose_profiles_for_down
     compose down "$@"

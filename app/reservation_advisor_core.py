@@ -110,7 +110,7 @@ def _finding_recommendation(f: OptimizationFinding, ev: dict) -> dict[str, Any]:
         "id": f"finding:{f.id}",
         "source": "engine_finding",
         "commitment_type": commitment_type,
-        "title": f.title or f.rule_id,
+        "title": f.rule_name or f.rule_id,
         "detail": f.detail,
         "recommendation": f.recommendation,
         "resource_id": f.resource_id,
@@ -247,7 +247,7 @@ def build_reservation_advisor(
         elif f.rule_id in _RI_ACTIVE_RULES:
             engine_underutil.append({
                 "id": f"finding:{f.id}",
-                "title": f.title,
+                "title": f.rule_name or f.rule_id,
                 "resource_id": f.resource_id,
                 "commitment_type": "reserved_instance" if "RESERVED" in (f.rule_id or "") else "savings_plan",
                 "utilisation_pct": ev.get("utilisation_pct"),

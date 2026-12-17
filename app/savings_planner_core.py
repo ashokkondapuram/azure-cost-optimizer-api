@@ -317,7 +317,7 @@ def build_savings_estimate(
     opportunities = [{
         "finding_id": f.id,
         "rule_id": f.rule_id,
-        "title": f.title,
+        "title": f.rule_name or f.rule_id,
         "resource_id": f.resource_id,
         "severity": f.severity,
         "estimated_savings_monthly": round(float(f.estimated_savings_usd or 0), 2),

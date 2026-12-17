@@ -201,7 +201,7 @@ export const fetchUtilizationSeries = (p, options = {}) =>
 export const fetchCostByService = (p) => api.get('/costs/by-service', { params: p }).then((r) => r.data);
 export const fetchResourceTypes = () => api.get('/resource-types').then((r) => r.data);
 export const fetchForecast = (p) => api.get('/costs/forecast', { params: p }).then((r) => r.data);
-export const fetchBudgets = (p) => api.get('/budgets', { params: p }).then((r) => {
+export const fetchBudgets = (p) => api.get(`/budgets/${encodeURIComponent(p.subscription_id)}`).then((r) => {
   const data = r.data;
   if (Array.isArray(data)) return data;
   return data?.budgets || [];

@@ -1,9 +1,8 @@
 """Server-sent events — migrated from main.py."""
 import json
-from fastapi import APIRouter, Depends, Path, Request
+from fastapi import APIRouter, Path, Request
 from fastapi.responses import StreamingResponse
-from sqlalchemy.orm import Session
-from app.database import get_db
+from app.database import SessionLocal
 from app.models import AnalysisJob
 from app.user_auth import require_authenticated_user
 from app.validators import ensure_subscription_known, require_subscription_id
@@ -15,17 +14,17 @@ router = APIRouter(prefix="/events", tags=["Events"])
 async def job_events_stream(
     request: Request,
     subscription_id: str = Path(..., description="Azure subscription ID"),
-    db: Session = Depends(get_db),
 ):
     from app.validators import ensure_subscription_known, require_subscription_id
     from app.batch_analyzer import expire_stale_analysis_jobs, serialize_job
     from app.job_events import subscribe_job_events
 
     require_authenticated_user(request)
-    sub = ensure_subscription_known(db, require_subscription_id(subscription_id))
-    expire_stale_analysis_jobs(db, subscription_id=sub)
-
-    async def event_generator():
+    # Short-lived session: a Depends(get_db) session would stay checked out for the whole stream and exhaust the pool.
+    db = SessionLocal()
+    try:
+        sub = ensure_subscription_known(db, require_subscription_id(subscription_id))
+        expire_stale_analysis_jobs(db, subscription_id=sub)
         active = (
             db.query(AnalysisJob)
             .filter(
@@ -35,9 +34,16 @@ async def job_events_stream(
             .order_by(AnalysisJob.created_at.desc())
             .all()
         )
-        for job in active:
-            payload = json.dumps({"type": "snapshot", "job": serialize_job(job)}, default=str)
-            yield f"data: {payload}\n\n"
+        snapshots = [
+            f"data: {json.dumps({'type': 'snapshot', 'job': serialize_job(job)}, default=str)}\n\n"
+            for job in active
+        ]
+    finally:
+        db.close()
+
+    async def event_generator():
+        for chunk in snapshots:
+            yield chunk
         async for chunk in subscribe_job_events(sub):
             yield chunk
 

@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.auth import arm_bearer_token
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.sync_orchestrator import (
     cancel_full_sync_pipeline,
     get_pipeline_status,
@@ -197,7 +197,6 @@ async def sync_progress_stream(
         None,
         description="Optional subscription filter. Omit to stream all active pipelines.",
     ),
-    db: Session = Depends(get_db),
 ):
     """Real-time sync progress via Server-Sent Events.
 
@@ -208,8 +207,13 @@ async def sync_progress_stream(
     require_admin_user(request)
     subs = _parse_subscription_ids(subscription_id)
     if subs:
-        for sub in subs:
-            ensure_subscription_known(db, sub)
+        # Short-lived session: a Depends(get_db) session would stay checked out for the whole stream and exhaust the pool.
+        db = SessionLocal()
+        try:
+            for sub in subs:
+                ensure_subscription_known(db, sub)
+        finally:
+            db.close()
 
     async def event_generator():
         snapshot = build_progress_response(subs, active_only=True, resume=False)
