@@ -285,6 +285,17 @@ EOF
   e2e)
     # Playwright journeys against the stack in mock mode. E2E_NO_BUILD=1 skips the image build.
     require_postgres_password
+    # e2e seeds mock data into the stack's Postgres volume and recreates backends in mock mode:
+    # refuse if the DB holds real subscriptions unless explicitly allowed.
+    if [[ "${E2E_ALLOW_SHARED_DB:-0}" != "1" ]] && compose ps --status running --format '{{.Service}}' 2>/dev/null | grep -qx postgres; then
+      real=$(compose exec -T postgres psql -U "${POSTGRES_USER:-costoptimizer}" -d "${POSTGRES_DB:-costoptimizer}" -tAc \
+        "select count(*) from subscription_cache where subscription_id not like '11111111-%' and subscription_id not like '22222222-%'" 2>/dev/null || echo 0)
+      if [[ "${real//[[:space:]]/}" != "0" ]]; then
+        echo "Refusing: this database holds non-mock subscriptions; e2e writes mock data into it and leaves the stack in mock mode." >&2
+        echo "Run ./docker/build.sh reset-db first, or set E2E_ALLOW_SHARED_DB=1 to proceed anyway." >&2
+        exit 1
+      fi
+    fi
     export AZURE_MOCK_MODE=true
     if [[ "${E2E_NO_BUILD:-0}" == "1" ]]; then compose up -d --no-build; else compose up -d --build; fi
     cd "${REPO_ROOT}/e2e"

@@ -8,8 +8,8 @@ import {
 
 describe('resourcePropertyTabs', () => {
   it('humanizes camelCase keys', () => {
-    expect(humanizePropertyKey('osProfile')).toBe('Os Profile');
-    expect(humanizePropertyKey('timeCreated')).toBe('Time Created');
+    expect(humanizePropertyKey('osProfile')).toBe('OS profile');
+    expect(humanizePropertyKey('timeCreated')).toBe('Time created');
   });
 
   it('builds nested ARM property groups for VMs', () => {
@@ -35,13 +35,13 @@ describe('resourcePropertyTabs', () => {
 
     expect(groups.some((g) => g.id === 'prop:general')).toBe(true);
     expect(groups.find((g) => g.id === 'prop:general')?.rows.some((r) => r.fact_key === 'timeCreated')).toBe(true);
-    expect(groups.some((g) => g.label === 'Os Profile')).toBe(true);
-    expect(groups.some((g) => g.label === 'Instance View')).toBe(true);
-    expect(groups.some((g) => g.label === 'Storage Profile')).toBe(true);
-    expect(groups.some((g) => g.label === 'Hardware Profile')).toBe(true);
+    expect(groups.some((g) => g.label === 'OS profile')).toBe(true);
+    expect(groups.some((g) => g.label === 'Instance view')).toBe(true);
+    expect(groups.some((g) => g.label === 'Storage profile')).toBe(true);
+    expect(groups.some((g) => g.label === 'Hardware profile')).toBe(true);
 
     const os = groups.find((g) => g.id === 'prop:osProfile');
-    expect(os.rows.some((r) => r.label === 'Computer Name')).toBe(true);
+    expect(os.rows.some((r) => r.label === 'Computer name')).toBe(true);
   });
 
   it('merges unmatched inventory properties into general', () => {
@@ -105,7 +105,7 @@ describe('resourcePropertyTabs', () => {
 
     expect(rows).toHaveLength(3);
     expect(rows.find((r) => r.fact_key === 'parameters.enableNoPublicIp')).toMatchObject({
-      label: 'Enable No Public Ip',
+      label: 'Enable no public IP',
       formatted: 'No',
     });
     expect(rows.find((r) => r.fact_key === 'parameters.Environment')).toMatchObject({
@@ -113,7 +113,7 @@ describe('resourcePropertyTabs', () => {
       formatted: 'dev',
     });
     expect(rows.find((r) => r.fact_key === 'parameters.storageAccountName')).toMatchObject({
-      label: 'Storage Account Name',
+      label: 'Storage account name',
       formatted: 'dbstoragee4y7vxexuatoc',
     });
     expect(rows.some((r) => r.label === 'Type' || r.label === 'Value')).toBe(false);
@@ -177,7 +177,7 @@ describe('resourcePropertyTabs', () => {
   it('flags ARM schema noise rows', () => {
     expect(isNoisePropertyRow({ label: 'Type', value: 'Bool' })).toBe(true);
     expect(isNoisePropertyRow({ label: 'Value', fact_key: 'parameters.enableNoPublicIp.value', value: false })).toBe(true);
-    expect(isNoisePropertyRow({ label: 'Enable No Public Ip', fact_key: 'parameters.enableNoPublicIp', value: false })).toBe(false);
+    expect(isNoisePropertyRow({ label: 'Enable no public IP', fact_key: 'parameters.enableNoPublicIp', value: false })).toBe(false);
   });
 
   it('formats Cosmos DB account properties for display', () => {
@@ -211,7 +211,7 @@ describe('resourcePropertyTabs', () => {
     expect(general?.rows.find((r) => r.fact_key === 'enableAutomaticFailover')?.formatted).toBe('Yes');
 
     const consistency = groups.find((g) => g.id === 'prop:consistencyPolicy');
-    expect(consistency?.rows.some((r) => r.label === 'Default Consistency Level')).toBe(true);
+    expect(consistency?.rows.some((r) => r.label === 'Default consistency level')).toBe(true);
   });
 
   it('deduplicates essentials when filtering with seen keys', () => {

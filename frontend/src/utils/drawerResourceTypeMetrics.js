@@ -75,7 +75,7 @@ export function drawerStaticMetricCards(resource, metricSpecs = [], metricsData 
   canonicalType = '',
   armType = '',
 } = {}) {
-  if (!metricSpecs.some((spec) => spec.static)) return [];
+  if (!Array.isArray(metricSpecs) || !metricSpecs.some((spec) => spec.static)) return [];
 
   const counts = isApplicationGateway(canonicalType, armType)
     ? applicationGatewayCounts(resource, metricsData)

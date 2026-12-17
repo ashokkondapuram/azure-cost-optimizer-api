@@ -30,12 +30,8 @@ describe('drawerResourceTypeMetrics', () => {
     expect(shouldHideGenericMetrics('compute/vm')).toBe(false);
   });
 
-  test('drawerPropertyMetricSpecs returns pool and probe counts only', () => {
-    const specs = drawerPropertyMetricSpecs('network/appgateway', 'Microsoft.Network/applicationGateways');
-    expect(specs?.length).toBeGreaterThan(0);
-    expect(specs?.some((s) => s.factKey === 'backend_pool_count')).toBe(true);
-    expect(specs?.some((s) => s.factKey === 'health_probe_count')).toBe(true);
-    expect(specs?.every((s) => s.static)).toBe(true);
+  test('drawerPropertyMetricSpecs is null for application gateways (monitor metrics only)', () => {
+    expect(drawerPropertyMetricSpecs('network/appgateway', 'Microsoft.Network/applicationGateways')).toBeNull();
   });
 
   test('applicationGatewayCounts reads synced property arrays', () => {
@@ -58,15 +54,12 @@ describe('drawerResourceTypeMetrics', () => {
     });
   });
 
-  test('drawerStaticMetricCards builds summary cards from property counts', () => {
-    const specs = drawerPropertyMetricSpecs('network/appgateway', 'Microsoft.Network/applicationGateways');
-    const cards = drawerStaticMetricCards(AGW, specs, null, {
+  test('drawerStaticMetricCards returns no cards when no static specs are configured', () => {
+    const specs = [{ factKey: 'healthy_host_count', label: 'Healthy backend hosts' }];
+    expect(drawerStaticMetricCards(AGW, specs, null, {
       canonicalType: 'network/appgateway',
       armType: 'Microsoft.Network/applicationGateways',
-    });
-    expect(cards.length).toBeGreaterThan(0);
-    expect(cards.some((card) => card.label === 'Backend pools' && card.value === '2')).toBe(true);
-    expect(cards.some((card) => card.label === 'Health probes' && card.value === '1')).toBe(true);
+    })).toEqual([]);
   });
 
   test('enrichDrawerEssentials adds AKS node auto provisioning', () => {

@@ -5,6 +5,7 @@ describe('navAccess sections', () => {
     'section:overview',
     'section:advanced',
     'section:advanced:advanced-insights',
+    'section:advanced:advanced-savings',
     'section:resources',
     'section:resources:compute',
     'section:resources:storage',
