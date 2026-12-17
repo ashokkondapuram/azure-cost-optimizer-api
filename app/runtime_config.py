@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import threading
 
+from sqlalchemy.exc import SQLAlchemyError
+
 _lock = threading.Lock()
 _cache: dict = {}
 
@@ -36,7 +38,7 @@ def get_cors_origins() -> list[str]:
         raw = (app_cfg.get("cors_allowed_origins") or "").strip()
         if raw:
             origins = [o.strip() for o in raw.split(",") if o.strip()]
-    except (ValueError, KeyError, AttributeError, TypeError):
+    except (ValueError, KeyError, AttributeError, TypeError, SQLAlchemyError):
         pass
 
     with _lock:
@@ -57,7 +59,7 @@ def get_request_timeout_seconds() -> int:
         app_cfg = _with_db(lambda db: get_effective_config(db, "application"))
         if app_cfg.get("request_timeout_seconds") is not None:
             timeout = int(app_cfg["request_timeout_seconds"])
-    except (ValueError, KeyError, AttributeError, TypeError):
+    except (ValueError, KeyError, AttributeError, TypeError, SQLAlchemyError):
         pass
 
     with _lock:
@@ -81,7 +83,7 @@ def get_runtime_status() -> dict:
         if stored_db:
             stored_url = mask_database_url(build_database_url(db_cfg))
         azure_auth_mode = _with_db(lambda db: get_effective_config(db, "azure").get("auth_mode"))
-    except (ValueError, KeyError, AttributeError, TypeError):
+    except (ValueError, KeyError, AttributeError, TypeError, SQLAlchemyError):
         pass
 
     cors = get_cors_origins()
