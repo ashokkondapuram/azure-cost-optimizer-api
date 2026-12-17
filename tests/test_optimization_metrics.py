@@ -27,7 +27,7 @@ def test_build_vm_optimization_metrics():
     assert "estimated_savings" in cost_ids
     assert "savings_opportunity_pct" not in cost_ids
     assert "avg_cpu" in perf_ids
-    assert "vm_size" in perf_ids
+    assert "vm_size" not in perf_ids  # inventory property, shown under Properties
     assert "confidence_score" not in perf_ids
     assert metrics["data_quality"] == "inventory_and_cost"
     assert metrics["component"] == "compute/vm"
@@ -56,7 +56,7 @@ def test_app_gateway_metrics_rule_scoped():
         resource_type="network/appgateway",
     )
     perf = {m["id"]: m for m in metrics["performance"]}
-    assert perf["http_listeners"]["value"] == 0
+    assert "http_listeners" not in perf  # inventory property, shown under Properties
     assert "mtd_cost" in {m["id"] for m in metrics["cost"]}
     assert metrics["display_mode"] == "rule_scoped"
     assert all(m.get("status") != "unavailable" for m in metrics["performance"])
@@ -101,24 +101,21 @@ def test_disk_metrics_dedupe_state_and_context_fields():
         resource_type="compute/disk",
     )
     perf = {m["id"]: m for m in metrics["performance"]}
-    assert "disk_state" in perf
-    assert "resource_state" not in perf
-    assert "resource_group" not in perf
-    assert "arm_resource_type" not in perf
-    assert perf["disk_state"]["formatted"] == "Unattached"
+    # disk_state/sku/size_gb are inventory properties, not performance metrics
+    for key in ("disk_state", "resource_state", "resource_group", "arm_resource_type", "sku", "size_gb"):
+        assert key not in perf
 
 
 def test_disk_optimization_metrics_datetime_includes_time():
     from datetime import datetime, timezone
 
     ts = datetime(2026, 4, 23, 12, 11, 15, tzinfo=timezone.utc)
-    metrics = build_optimization_metrics(
-        {"last_ownership_update": ts.isoformat(), "disk_state": "Unattached"},
-        resource_type="compute/disk",
-    )
-    perf = {m["id"]: m for m in metrics["performance"]}
-    assert "12:11 PM" in perf["last_ownership_update"]["formatted"]
-    assert "Apr 23, 2026" in perf["last_ownership_update"]["formatted"]
+    from app.optimization_metrics import _fmt_datetime
+
+    # last_ownership_update is now an inventory property; the datetime formatter is still shared.
+    formatted = _fmt_datetime(ts.isoformat())
+    assert "12:11 PM" in formatted
+    assert "Apr 23, 2026" in formatted
 
 
 def test_disk_optimization_metrics_from_lineage_timestamps():
@@ -147,8 +144,15 @@ def test_disk_optimization_metrics_from_lineage_timestamps():
         resource_type="compute/disk",
     )
     perf = {m["id"]: m for m in metrics["performance"]}
-    assert perf["age_days"]["formatted"] != "Not available"
-    assert perf["age_days"]["value"] >= 30
-    assert perf["last_owner"]["formatted"] == "old-vm"
-    assert perf["time_created"]["formatted"] != "Not available"
-    assert perf["last_ownership_update"]["formatted"] != "Not available"
+    # lineage fields are inventory properties: derived into facts, not shown as performance metrics
+    for key in ("age_days", "last_owner", "time_created", "last_ownership_update"):
+        assert key not in perf
+    from app.disk_staleness import disk_lineage_from_facts
+
+    lineage = disk_lineage_from_facts({"properties": {
+        "timeCreated": created.isoformat(),
+        "lastOwnershipUpdateTime": detached.isoformat(),
+        "lastManagedBy": "/subscriptions/s/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/old-vm",
+    }})
+    assert lineage["age_days"] >= 30
+    assert lineage["last_owner_name"] == "old-vm"

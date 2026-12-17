@@ -164,7 +164,7 @@ def test_cost_export_evidence_prioritizes_cost_over_missing_inventory():
     assert ev["optimization_metrics"]["component"] == "cost/export"
     perf_ids = {m["id"] for m in ev["optimization_metrics"]["performance"]}
     assert "sku" not in perf_ids or all(m.get("status") != "unavailable" for m in ev["optimization_metrics"]["performance"] if m["id"] == "sku")
-    assert "arm_resource_type" in perf_ids
+    assert "arm_resource_type" not in perf_ids  # inventory property; surfaced in checks instead
 
 
 def test_high_spend_rule_skips_savings_plan_orders():

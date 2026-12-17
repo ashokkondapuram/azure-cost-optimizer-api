@@ -954,6 +954,14 @@ def build_optimization_metrics(
         ))
         seen_cost.add("estimated_savings")
 
+    service = facts.get("azure_service_name")
+    if service:
+        defn = METRIC_DEFS["azure_service_name"]
+        cost.append(_metric_entry(
+            defn["id"], defn["label"], service, unit=defn["unit"], fmt=defn["format"],
+            status=defn["status_fn"](service), source="cost_sync",
+        ))
+
     component = _canonical_component(
         resource_type or str(finding.get("resource_type") or ""),
         rule_id,

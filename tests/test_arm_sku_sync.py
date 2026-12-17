@@ -230,5 +230,8 @@ def test_disk_metrics_use_arm_sku_name_only():
         rule_id="DISK_UNATTACHED",
         resource_type="compute/disk",
     )
-    perf = {m["id"]: m for m in metrics["performance"]}
-    assert perf["sku"]["formatted"] == "Premium_LRS"
+    # sku is an inventory property (not a performance metric); metrics still normalise it to the ARM name.
+    assert "sku" not in {m["id"] for m in metrics["performance"]}
+    from app.optimization_metrics import _collect_fact_sources
+
+    assert _collect_fact_sources({"sku": "Premium_LRS (Premium)"})["sku"] == "Premium_LRS"

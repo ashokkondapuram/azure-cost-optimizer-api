@@ -92,7 +92,7 @@ def test_cost_export_finding_uses_inventory_technical_not_billing():
     enriched = enrich_finding_for_api(finding)
     details = enriched["evidence"]["resource_details"]
     assert details.get("vm_size") == "Standard_D4s_v3"
-    assert details.get("location") == "eastus"
+    assert enriched["location"] == "eastus"  # identity field lives on the finding, not resource_details
     assert "azure_service_name" not in details
     assert "Virtual Machines" not in str(details.values())
 

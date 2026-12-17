@@ -78,10 +78,12 @@ def test_idle_db_flexible_server_rule():
 
 
 def test_networking_extended_batch_present():
-    batches = resolve_batches(["Networking Extended"])
-    assert len(batches) == 1
-    assert batches[0]["buckets"] == [
-        "vnets", "private_endpoints", "private_link_services", "private_dns_zones",
+    # Batches are now generated one per service; the "Networking Extended" umbrella is gone.
+    batches = resolve_batches([
+        "Virtual network", "Private endpoint", "Private link service", "Private DNS zone",
+    ])
+    assert sorted(b["buckets"][0] for b in batches) == [
+        "private_dns_zones", "private_endpoints", "private_link_services", "vnets",
     ]
 
 
@@ -130,7 +132,7 @@ def test_private_dns_evidence_reflects_record_set_threshold():
         },
     )
     record_check = next(c for c in evidence["checks"] if c["signal"] == "Record sets")
-    assert record_check["value"] == 1
+    assert record_check["value"] == "1"  # checks carry display strings
     assert record_check["threshold"] == "> 3"
     assert record_check["passed"] is False
 

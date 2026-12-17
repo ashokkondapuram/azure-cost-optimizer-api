@@ -128,7 +128,7 @@ def test_extended_engine_flags_underprovisioned_premium_disk():
     under = [f for f in findings if f.rule_id == "DISK_UNDERPROVISIONED"]
     assert len(under) == 1
     assert under[0].evidence.get("disk_iops_utilization_pct", 0) >= 80
-    assert under[0].evidence.get("disk_iops_high_util_pct") == 80.0
+    assert under[0].evidence["rule_thresholds"]["disk_iops_high_util_pct"] == 80.0
 
 
 def test_disk_underprovisioned_respects_rule_override_threshold():
@@ -145,4 +145,4 @@ def test_disk_underprovisioned_respects_rule_override_threshold():
     findings = analyze_disks(eng, "s", [disk], {disk["id"].lower(): 200.0})
     under = [f for f in findings if f.rule_id == "DISK_UNDERPROVISIONED"]
     assert len(under) == 1
-    assert under[0].evidence.get("disk_iops_high_util_pct") == 70.0
+    assert under[0].evidence["rule_thresholds"]["disk_iops_high_util_pct"] == 70.0

@@ -26,8 +26,8 @@ def test_app_gateway_idle_evidence():
     assert out["savings_methodology"]["method"] == "full_monthly_cost"
     assert "http_listener_count" not in out["resource_details"]
     perf_ids = {m["id"] for m in out["optimization_metrics"]["performance"]}
-    assert "http_listeners" in perf_ids
-    assert out["optimization_metrics"]["data_quality"] == "inventory_and_cost"
+    assert "http_listeners" not in perf_ids  # inventory property, shown under Properties
+    assert out["optimization_metrics"]["data_quality"] == "cost_only"  # listeners are an inventory property, no perf metric
     assert "monthly_cost_usd" not in out["resource_details"]
 
 
@@ -68,7 +68,7 @@ def test_resource_details_exclude_cost_and_performance_fields():
     assert "savings_factor" not in details
     perf_ids = {m["id"] for m in out["optimization_metrics"]["performance"]}
     assert "avg_cpu" in perf_ids
-    assert "vm_size" in perf_ids
+    assert "vm_size" not in perf_ids  # inventory property, shown under Properties
 
 
 def test_load_balancer_idle_evidence():

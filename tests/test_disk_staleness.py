@@ -240,15 +240,9 @@ def test_enrich_finding_for_api_hydrates_disk_ownership_from_inventory():
             ),
         },
     )
-    metrics = build_optimization_metrics(
-        finding["evidence"],
-        finding=finding,
-        rule_id="DISK_UNATTACHED",
-        resource_type="compute/disk",
-    )
-    perf = {m["id"]: m for m in metrics["performance"]}
-    assert perf["last_owner"]["formatted"] == "old-vm"
-    assert perf["last_ownership_update"]["formatted"] != "Not available"
+    # Ownership lineage is an inventory property: hydrated into evidence, not a performance metric.
+    assert finding["evidence"]["last_owner_name"] == "old-vm"
+    assert finding["evidence"]["last_ownership_update"]
 
 
 def test_disk_sync_state_reads_pascal_case_disk_state():
