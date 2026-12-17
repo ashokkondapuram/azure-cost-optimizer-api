@@ -60,14 +60,15 @@ def test_format_fact_display_value_available_memory_bytes():
     assert format_fact_display_value("pod_count", 3220.23) == "3,220"
 
 
-def test_aks_pod_count_uses_maximum_aggregation():
+def test_aks_pod_count_uses_total_aggregation():
     profile = next(
         p for p in RESOURCE_MONITOR_PROFILES.values()
         if p.canonical_type == "containers/aks"
     )
     pod = next(m for m in profile.metrics if m.fact_key == "pod_count")
-    assert pod.aggregation == "Maximum"
-    assert pod.primary_stat == "maximum"
+    # Learn lists only Total (Sum) and Average for kube_pod_status_ready; Sum across pods = ready pod count.
+    assert pod.aggregation == "Total"
+    assert pod.primary_stat == "total"
 
 
 def test_all_monitor_profile_metrics_have_valid_units():

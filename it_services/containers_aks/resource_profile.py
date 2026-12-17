@@ -43,8 +43,8 @@ MONITOR_PROFILE = ResourceMonitorProfile(
         um("node_memory_working_set_percentage", "cluster_mem_pct", "Cluster node memory utilization",
            rules=("AKS_UNDERUTILIZED", "AKS_IDLE_POOL_EXTENDED", "AKS_NODE_MEMORY_PRESSURE_EXTENDED")),
         um("kube_pod_status_ready", "pod_count", "Ready pod count",
-           aggregation="Maximum",
-           primary_stat="maximum",
+           aggregation="Total",
+           primary_stat="total",
            rules=("AKS_POD_DENSITY_EXTENDED",)),
     ),
 )

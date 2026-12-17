@@ -33,7 +33,7 @@ MONITOR_PROFILE = ResourceMonitorProfile(
     display_name="Virtual network",
     doc_ref="microsoft-network-virtualnetworks-metrics",
     metrics=(
-        um("BytesDroppedDDoS", "ddos_bytes_dropped", "DDoS bytes dropped", aggregation="Total",
+        um("BytesDroppedDDoS", "ddos_bytes_dropped", "DDoS bytes dropped", aggregation="Maximum",
            rules=("VNET_PEERING_CONSOLIDATION_EXTENDED",)),
     ),
 )

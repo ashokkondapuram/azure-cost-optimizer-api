@@ -23,6 +23,11 @@ STAT_KEY_TO_AZURE_AGG: dict[str, str] = {v: k for k, v in AZURE_AGG_TO_STAT_KEY.
 
 # (monitor_arm_type, metric_name) -> supported Azure aggregation types for that metric.
 # Values are taken from the Aggregation column on each resource's supported-metrics page.
+# Verified Dec 2026 against learn.microsoft.com/en-us/azure/azure-monitor/reference/supported-metrics/<ns>-metrics, where <ns> is
+#   microsoft-compute-{virtualmachines,virtualmachinescalesets,disks}, microsoft-containerservice-managedclusters,
+#   microsoft-storage-storageaccounts, microsoft-network-{publicipaddresses,virtualnetworks,frontdoors,privateendpoints,
+#   privatelinkservices,privatednszones}, microsoft-synapse-workspaces, microsoft-machinelearningservices-workspaces.
+# Unverifiable on Learn (kept because profiles request them): Databricks DbuUsage (page 404), PLSNatPortsCount, synapse SQLPoolDataProcessedBytes.
 METRIC_SUPPORTED_AGGREGATIONS: dict[tuple[str, str], tuple[str, ...]] = {
     ("microsoft.compute/virtualmachines", "Percentage CPU"): ("Average",),
     ("microsoft.compute/virtualmachines", "Available Memory Bytes"): ("Average",),
@@ -34,22 +39,23 @@ METRIC_SUPPORTED_AGGREGATIONS: dict[tuple[str, str], tuple[str, ...]] = {
     ("microsoft.compute/virtualmachines", "OS Disk Queue Depth"): ("Average",),
     ("microsoft.compute/virtualmachinescalesets", "Network Out Total"): ("Total",),
     ("microsoft.compute/disks", "DiskPaidBurstIOPS"): ("Average",),
-    ("microsoft.containerservice/managedclusters", "kube_pod_status_ready"): ("Average", "Maximum"),
-    ("microsoft.storage/storageaccounts", "Ingress"): ("Total",),
+    ("microsoft.containerservice/managedclusters", "kube_pod_status_ready"): ("Total", "Average"),
+    ("microsoft.storage/storageaccounts", "Ingress"): ("Total", "Average", "Minimum", "Maximum"),
     ("microsoft.storage/storageaccounts", "Availability"): ("Average", "Minimum", "Maximum"),
     ("microsoft.network/publicipaddresses", "VipAvailability"): ("Average",),
-    ("microsoft.network/virtualnetworks", "BytesDroppedDDoS"): ("Maximum", "Total"),
+    ("microsoft.network/virtualnetworks", "BytesDroppedDDoS"): ("Maximum",),
     ("microsoft.network/frontdoors", "RequestCount"): ("Total",),
     ("microsoft.network/frontdoors", "TotalLatency"): ("Average",),
     ("microsoft.network/privateendpoints", "PEBytesIn"): ("Total",),
     ("microsoft.network/privateendpoints", "PEBytesOut"): ("Total",),
-    ("microsoft.network/privatelinkservices", "PLSNatPortsUsage"): ("Maximum", "Average"),
+    ("microsoft.network/privatelinkservices", "PLSNatPortsUsage"): ("Average",),
+    # Unverified: absent from Learn (PLSNatPortsCount; Databricks has no metrics page) but still requested by profiles.
     ("microsoft.network/privatelinkservices", "PLSNatPortsCount"): ("Maximum", "Average"),
-    ("microsoft.network/privatednszones", "QueryVolume"): ("Total",),
     ("microsoft.databricks/workspaces", "DbuUsage"): ("Total",),
+    ("microsoft.network/privatednszones", "QueryVolume"): ("Total",),
     ("microsoft.synapse/workspaces", "SQLPoolDataProcessedBytes"): ("Total",),
     ("microsoft.synapse/workspaces", "BuiltinSqlPoolDataProcessedBytes"): ("Total",),
-    ("microsoft.machinelearningservices/workspaces", "Completed Runs"): ("Total",),
+    ("microsoft.machinelearningservices/workspaces", "Completed Runs"): ("Total", "Average", "Minimum", "Maximum", "Count"),
     ("microsoft.compute/disks", "Composite Disk Read Bytes/sec"): ("Average",),
     ("microsoft.compute/disks", "Composite Disk Write Bytes/sec"): ("Average",),
     ("microsoft.compute/disks", "Composite Disk Read Operations/sec"): ("Average",),
