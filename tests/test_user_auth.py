@@ -114,3 +114,53 @@ def test_create_and_reset_user_password():
         db.query(AppUser).filter(AppUser.username.like("testuser_%")).delete()
         db.commit()
         db.close()
+
+
+def _patched_db(tmp_path, name):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    import app.database as database
+    from app.models import Base
+
+    eng = create_engine(f"sqlite:///{tmp_path}/{name}.db")
+    Base.metadata.create_all(bind=eng)  # all tables incl. app_users, no rows
+    Session = sessionmaker(bind=eng)
+    return database, eng, Session
+
+
+def test_migrate_schema_seeds_users_when_table_exists_but_empty(tmp_path):
+    database, eng, Session = _patched_db(tmp_path, "empty_users")
+    with patch.object(database, "engine", eng), patch.object(database, "SessionLocal", Session):
+        database.migrate_schema()
+    with Session() as s:
+        assert s.query(AppUser).filter(AppUser.username == "admin").first() is not None
+
+
+def test_migrate_schema_does_not_add_users_when_some_exist(tmp_path):
+    database, eng, Session = _patched_db(tmp_path, "has_users")
+    with Session() as s:
+        s.add(AppUser(id=str(uuid.uuid4()), username="someone", password_hash=hash_password("pw-12345678"), role=ROLE_ADMIN))
+        s.commit()
+    with patch.object(database, "engine", eng), patch.object(database, "SessionLocal", Session):
+        database.migrate_schema()
+    with Session() as s:
+        assert [u.username for u in s.query(AppUser).all()] == ["someone"]
+
+
+def test_migrate_schema_on_fresh_database_bootstraps_default_users(tmp_path):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    import app.database as database
+
+    fresh = create_engine(f"sqlite:///{tmp_path}/fresh.db")
+    with patch.object(database, "engine", fresh), patch.object(
+        database, "SessionLocal", sessionmaker(bind=fresh)
+    ):
+        database.migrate_schema()
+        db = database.SessionLocal()
+        try:
+            assert db.query(AppUser).filter(AppUser.username == "admin").first() is not None
+        finally:
+            db.close()

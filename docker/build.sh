@@ -188,7 +188,7 @@ build_with_profile_deps() {
     fi
   fi
 
-  compose build "${args[@]}"
+  compose build ${args[@]+"${args[@]}"}
 }
 
 usage() {
@@ -285,17 +285,27 @@ EOF
   e2e)
     # Playwright journeys against the stack in mock mode. E2E_NO_BUILD=1 skips the image build.
     require_postgres_password
-    # e2e seeds mock data into the stack's Postgres volume and recreates backends in mock mode:
-    # refuse if the DB holds real subscriptions unless explicitly allowed.
-    if [[ "${E2E_ALLOW_SHARED_DB:-0}" != "1" ]] && compose ps --status running --format '{{.Service}}' 2>/dev/null | grep -qx postgres; then
-      real=$(compose exec -T postgres psql -U "${POSTGRES_USER:-costoptimizer}" -d "${POSTGRES_DB:-costoptimizer}" -tAc \
-        "select count(*) from subscription_cache where subscription_id not like '11111111-%' and subscription_id not like '22222222-%'" 2>/dev/null || echo 0)
-      if [[ "${real//[[:space:]]/}" != "0" ]]; then
-        echo "Refusing: this database holds non-mock subscriptions; e2e writes mock data into it and leaves the stack in mock mode." >&2
-        echo "Run ./docker/build.sh reset-db first, or set E2E_ALLOW_SHARED_DB=1 to proceed anyway." >&2
-        exit 1
-      fi
+    # e2e seeds mock data, so it runs in a separate database (default costoptimizer_e2e) on the same
+    # Postgres server; the main database is never written. E2E_ALLOW_SHARED_DB=1 uses POSTGRES_DB instead.
+    # Backends are pointed at it via APP_DB_NAME (compose DATABASE_URL); run `up-fast` afterwards to point back.
+    if [[ "${E2E_ALLOW_SHARED_DB:-0}" == "1" ]]; then
+      E2E_DB="${POSTGRES_DB:-costoptimizer}"
+    else
+      E2E_DB="${E2E_DB_NAME:-costoptimizer_e2e}"
     fi
+    compose up -d --no-build postgres
+    until compose exec -T postgres pg_isready -U "${POSTGRES_USER:-costoptimizer}" >/dev/null 2>&1; do sleep 1; done
+    compose exec -T postgres psql -U "${POSTGRES_USER:-costoptimizer}" -d postgres -tAc \
+      "select 1 from pg_database where datname='${E2E_DB}'" | grep -q 1 || \
+      compose exec -T postgres psql -U "${POSTGRES_USER:-costoptimizer}" -d postgres -c "create database \"${E2E_DB}\""
+    real=$(compose exec -T postgres psql -U "${POSTGRES_USER:-costoptimizer}" -d "${E2E_DB}" -tAc \
+      "select count(*) from subscription_cache where subscription_id not like '11111111-%' and subscription_id not like '22222222-%'" 2>/dev/null || echo 0)
+    if [[ "${E2E_ALLOW_SHARED_DB:-0}" != "1" && "${real//[[:space:]]/}" != "0" ]]; then
+      echo "Refusing: database ${E2E_DB} holds non-mock subscriptions; e2e writes mock data into it." >&2
+      echo "Use another E2E_DB_NAME, or set E2E_ALLOW_SHARED_DB=1 to proceed anyway." >&2
+      exit 1
+    fi
+    export APP_DB_NAME="${E2E_DB}"
     export AZURE_MOCK_MODE=true
     if [[ "${E2E_NO_BUILD:-0}" == "1" ]]; then compose up -d --no-build; else compose up -d --build; fi
     cd "${REPO_ROOT}/e2e"

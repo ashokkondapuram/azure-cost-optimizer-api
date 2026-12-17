@@ -134,6 +134,21 @@ def init_db():
     migrate_schema()
 
 
+def _bootstrap_default_users():
+    """Seed default accounts only when no user exists, so databases with users are never touched."""
+    from app.models import AppUser
+    from app.user_auth import ensure_default_admin, ensure_default_viewer, ensure_default_superuser
+    db = SessionLocal()
+    try:
+        if db.query(AppUser).count():
+            return
+        ensure_default_admin(db)
+        ensure_default_viewer(db)
+        ensure_default_superuser(db)
+    finally:
+        db.close()
+
+
 def migrate_schema():
     """Add new columns to existing tables without Alembic."""
     from sqlalchemy import inspect, text
@@ -148,6 +163,7 @@ def migrate_schema():
         Base.metadata.create_all(bind=engine)
         from app.data_store.enrichment_registry import ensure_priority_enrichment_tables
         ensure_priority_enrichment_tables(engine)
+        _bootstrap_default_users()
         return
 
     finding_cols = {c["name"] for c in insp.get_columns("optimization_findings")}
@@ -178,14 +194,8 @@ def migrate_schema():
     if not insp.has_table("app_users"):
         from .models import AppUser
         AppUser.__table__.create(bind=engine, checkfirst=True)
-        from app.user_auth import ensure_default_admin, ensure_default_viewer, ensure_default_superuser
-        db = SessionLocal()
-        try:
-            ensure_default_admin(db)
-            ensure_default_viewer(db)
-            ensure_default_superuser(db)
-        finally:
-            db.close()
+    # Also covers a table left empty by an earlier start (nobody could sign in).
+    _bootstrap_default_users()
 
     if insp.has_table("cost_by_service"):
         cbs_cols = {c["name"] for c in insp.get_columns("cost_by_service")}

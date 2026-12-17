@@ -58,7 +58,7 @@ x-backend-env: &backend-env
   METRICS_SYNC_TIMEOUT_SEC: ${METRICS_SYNC_TIMEOUT_SEC:-30}
   METRICS_SYNC_MAX_RETRIES: ${METRICS_SYNC_MAX_RETRIES:-0}
   METRICS_SYNC_MAX_WORKERS: ${METRICS_SYNC_MAX_WORKERS:-3}
-  DATABASE_URL: postgresql://${POSTGRES_USER:-costoptimizer}:${POSTGRES_PASSWORD:-costoptimizer}@postgres:5432/${POSTGRES_DB:-costoptimizer}?sslmode=disable
+  DATABASE_URL: postgresql://${POSTGRES_USER:-costoptimizer}:${POSTGRES_PASSWORD:-costoptimizer}@postgres:5432/${APP_DB_NAME:-${POSTGRES_DB:-costoptimizer}}?sslmode=disable
   KAFKA_ENABLED: ${KAFKA_ENABLED:-true}
   KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-redpanda:9092}
   KAFKA_CLIENT_ID: ${KAFKA_CLIENT_ID:-costoptimizer}
