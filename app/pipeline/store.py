@@ -109,7 +109,7 @@ def load_pipeline_resource_facts(
     """Load monitor utilization facts persisted by the inventory metrics worker."""
     sub = subscription_id.lower()
     out: dict[str, dict[str, float]] = {}
-    for model in iter_existing_enrichment_models(db.get_bind()):
+    for model in iter_existing_enrichment_models(db.connection()):
         rows = (
             db.query(model)
             .filter(model.subscription_id == sub)
@@ -194,7 +194,7 @@ def iter_pipeline_enrichment_rows(db: Session, subscription_id: str) -> list[Any
     """All enrichment rows for one subscription (pipeline stage tracking)."""
     sub = subscription_id.lower()
     rows: list[Any] = []
-    for model in iter_existing_enrichment_models(db.get_bind()):
+    for model in iter_existing_enrichment_models(db.connection()):
         rows.extend(
             db.query(model).filter(model.subscription_id == sub).all()
         )

@@ -1,12 +1,13 @@
 """Setting category definitions and defaults."""
 
-SETTING_CATEGORIES = ("azure", "database", "application", "kubernetes")
+SETTING_CATEGORIES = ("azure", "database", "application", "kubernetes", "ai")
 
 SECRET_KEYS = {
     "azure": {"client_secret"},
     "database": {"password"},
     "application": set(),
     "kubernetes": {"agent_token"},
+    "ai": {"openai_key"},
 }
 
 SETTING_DEFAULTS = {
@@ -39,6 +40,17 @@ SETTING_DEFAULTS = {
         "agent_image": "",
         "poll_interval_seconds": 60,
     },
+    "ai": {
+        "ai_enabled": True,
+        "ai_auth_mode": "api_key",
+        "openai_key": "",
+        "openai_endpoint": "",
+        "openai_deployment": "",
+        "openai_api_version": "2024-08-01-preview",
+        "ai_enrich_all_findings": True,
+        "ai_max_findings_per_run": 200,
+        "ai_batch_size": 10,
+    },
 }
 
 ENV_KEY_MAP = {
@@ -69,5 +81,16 @@ ENV_KEY_MAP = {
         "agent_api_url": "K8S_AGENT_API_URL",
         "agent_image": "K8S_AGENT_IMAGE",
         "poll_interval_seconds": "K8S_AGENT_POLL_INTERVAL",
+    },
+    "ai": {
+        "ai_enabled": "AI_ENABLED",
+        "ai_auth_mode": "AI_AUTH_MODE",
+        "openai_key": "OPENAI_KEY",
+        "openai_endpoint": "OPENAI_ENDPOINT",
+        "openai_deployment": "OPENAI_DEPLOYMENT",
+        "openai_api_version": "OPENAI_API_VERSION",
+        "ai_enrich_all_findings": "AI_ENRICH_ALL_FINDINGS",
+        "ai_max_findings_per_run": "AI_MAX_FINDINGS_PER_RUN",
+        "ai_batch_size": "AI_BATCH_SIZE",
     },
 }

@@ -218,6 +218,7 @@ def test_add_subscription_rejects_forbidden_with_403(mock_validate):
 
 
 @patch("app.services.subscription_validation.az_cli_available", return_value=True)
+@patch("app.services.subscription_azure_cli.az_cli_available", new=lambda: True)
 @patch("app.services.subscription_azure_cli.run_az")
 @patch("app.services.subscription_validation.get_effective_config")
 def test_validate_subscription_access_via_azure_cli(mock_cfg, mock_run_az, _mock_az_available):
@@ -256,6 +257,7 @@ def test_validate_subscription_access_via_azure_cli(mock_cfg, mock_run_az, _mock
 
 
 @patch("app.services.subscription_validation.az_cli_available", return_value=True)
+@patch("app.services.subscription_azure_cli.az_cli_available", new=lambda: True)
 @patch("app.services.subscription_azure_cli.run_az")
 @patch("app.services.subscription_validation.get_effective_config")
 def test_validate_subscription_access_cli_forbidden(mock_cfg, mock_run_az, _mock_az_available):
@@ -278,6 +280,7 @@ def test_validate_subscription_access_cli_forbidden(mock_cfg, mock_run_az, _mock
 
 
 @patch("app.services.subscription_validation.az_cli_available", return_value=True)
+@patch("app.services.subscription_azure_cli.az_cli_available", new=lambda: True)
 @patch("app.services.subscription_azure_cli.run_az")
 @patch("app.services.subscription_validation.get_effective_config")
 def test_add_subscription_saves_after_cli_validation(mock_cfg, mock_run_az, _mock_az_available):

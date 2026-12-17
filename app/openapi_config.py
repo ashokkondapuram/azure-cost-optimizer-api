@@ -49,7 +49,7 @@ def merge_cost_management_paths(
         info["description"] = (
             f"{description.rstrip()} "
             "Cost Management endpoints under /api/costs call this app directly "
-            "(database-backed; set prefer_live=true for on-demand Azure fetch)."
+            "(database-backed)."
         ).strip()
 
     return {
@@ -78,3 +78,11 @@ def configure_openapi(app: FastAPI) -> None:
         return app.openapi_schema
 
     app.openapi = custom_openapi  # type: ignore[method-assign]
+
+    # The explorer context advertises /api/openapi.json (route_mirror skips openapi paths).
+    app.add_api_route(
+        "/api/openapi.json",
+        lambda: app.openapi(),
+        methods=["GET"],
+        include_in_schema=False,
+    )

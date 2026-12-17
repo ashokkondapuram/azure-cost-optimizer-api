@@ -30,12 +30,12 @@ def _now():
 
 
 def _coerce_value(key: str, value: Any) -> Any:
-    if key in {"port", "request_timeout_seconds", "poll_interval_seconds"}:
+    if key in {"port", "request_timeout_seconds", "poll_interval_seconds", "ai_max_findings_per_run", "ai_batch_size"}:
         try:
             return int(value)
         except (TypeError, ValueError):
             return value
-    if key in {"require_agent_token"}:
+    if key in {"require_agent_token", "ai_enabled", "ai_enrich_all_findings"}:
         if isinstance(value, bool):
             return value
         return str(value).lower() in {"1", "true", "yes", "on"}

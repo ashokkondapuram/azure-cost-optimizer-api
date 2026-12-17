@@ -58,4 +58,5 @@ def test_openapi_includes_cost_management_paths():
     assert explorer_get["tags"] == ["Cost Management"]
     param_names = {p["name"] for p in explorer_get.get("parameters", [])}
     assert "subscription_id" in param_names
-    assert "prefer_live" in param_names
+    # explorer is database-only now; live fetch is no longer exposed
+    assert "prefer_live" not in param_names

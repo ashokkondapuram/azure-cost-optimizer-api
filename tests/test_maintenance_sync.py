@@ -156,16 +156,15 @@ def test_dedupe_items_keeps_last_occurrence():
 
 
 def test_sync_skips_when_already_in_progress(db_session):
-    from app.maintenance_sync import _sync_in_progress, _sync_in_progress_guard
+    from app.maintenance_sync import _subscription_sync_lock
 
     sub = "sub-1"
-    with _sync_in_progress_guard:
-        _sync_in_progress.add(sub)
+    lock = _subscription_sync_lock(sub)
+    lock.acquire()
     try:
         result = sync_planned_maintenance(db_session, sub, upcoming_only=False)
     finally:
-        with _sync_in_progress_guard:
-            _sync_in_progress.discard(sub)
+        lock.release()
 
     assert result.get("sync_skipped") is True
     assert result.get("data_source") == "database"

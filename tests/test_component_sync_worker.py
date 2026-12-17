@@ -33,7 +33,7 @@ def setup_function():
 
 def test_run_component_sync_skips_when_lock_held():
     with patch("app.component_sync_worker.sync_types_for_component", return_value=["compute/vm"]):
-        with patch("app.operations_scheduler._try_acquire_scheduler_lock", return_value=False):
+        with patch("app.component_sync_worker.try_acquire_lock", return_value=False):
             result = run_component_sync("Virtual Machines")
     assert result["status"] == "skipped"
     assert result["reason"] == "lock_held"
@@ -45,7 +45,7 @@ def test_run_component_sync_does_not_advance_timestamp_on_total_failure():
             with patch("app.operations_scheduler._release_scheduler_lock"):
                 with patch("app.auth.reload_credential"):
                     with patch("app.auth.get_token", return_value="tok"):
-                        with patch("app.component_sync_worker._list_subscription_ids", return_value=["sub-a"]):
+                        with patch("app.component_sync_worker.list_subscription_ids", return_value=["sub-a"]):
                             with patch("app.db_sync.sync_scoped", side_effect=RuntimeError("fail")):
                                 with patch("app.component_sync_worker.analysis_after_component_sync", return_value=False):
                                     result = run_component_sync("Virtual Machines")
@@ -61,7 +61,7 @@ def test_run_component_sync_records_timestamp_when_synced(db_session, monkeypatc
             with patch("app.operations_scheduler._release_scheduler_lock"):
                 with patch("app.auth.reload_credential"):
                     with patch("app.auth.get_token", return_value="tok"):
-                        with patch("app.component_sync_worker._list_subscription_ids", return_value=["sub-a"]):
+                        with patch("app.component_sync_worker.list_subscription_ids", return_value=["sub-a"]):
                             with patch("app.db_sync.sync_scoped"):
                                 with patch("app.component_sync_worker.analysis_after_component_sync", return_value=False):
                                     with patch("app.component_sync_worker.datetime") as mock_dt:

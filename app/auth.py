@@ -28,6 +28,7 @@ _lock = threading.Lock()
 _cache: dict = {}
 _credential = None
 ARM_SCOPE = "https://management.azure.com/.default"
+OPENAI_SCOPE = "https://cognitiveservices.azure.com/.default"
 DEFAULT_AUTH_MODE = "managed_identity"
 
 _arm_auth_ctx: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
@@ -235,6 +236,11 @@ def _get_bearer_token(db=None, *, scope: str = ARM_SCOPE) -> str:
 def get_azure_token(db=None) -> str:
     """Unified Azure ARM bearer token from DB settings + ``azure_token_cache``."""
     return _get_bearer_token(db, scope=ARM_SCOPE)
+
+
+def get_openai_token(db=None) -> str:
+    """Azure OpenAI (Cognitive Services) bearer token for ai_auth_mode=azure_ad."""
+    return _get_bearer_token(db, scope=OPENAI_SCOPE)
 
 
 def get_token(db=None) -> str:

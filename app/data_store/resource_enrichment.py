@@ -744,7 +744,7 @@ def utilization_by_type_from_enrichment(
     """Dashboard utilization chart from persisted enrichment metrics."""
     sub = subscription_id.strip().lower()
     rows: list[tuple[Any, str]] = []
-    for model in iter_existing_enrichment_models(db.get_bind()):
+    for model in iter_existing_enrichment_models(db.connection()):
         chunk = (
             db.query(model, ResourceSnapshot.resource_type)
             .join(

@@ -100,7 +100,7 @@ def test_scheduled_analysis_explicit_override(monkeypatch):
 
 
 def test_run_scheduled_analysis_skips_active_job(db_session, monkeypatch):
-    monkeypatch.setattr(sched, "_list_subscription_ids", lambda _db: ["sub-1"])
+    monkeypatch.setattr(sched, "list_subscription_ids", lambda _db: ["sub-1"])
 
     with patch.object(sched, "_has_active_analysis_job", return_value=True):
         result = sched.run_scheduled_analysis()
@@ -160,7 +160,7 @@ def test_scheduled_engine_scoring_enabled_follows_operations(monkeypatch):
 
 
 def test_run_scheduled_engine_scoring(monkeypatch):
-    monkeypatch.setattr(sched, "_list_subscription_ids", lambda _db: ["sub-1"])
+    monkeypatch.setattr(sched, "list_subscription_ids", lambda _db: ["sub-1"])
     monkeypatch.setattr(sched, "_try_acquire_engine_scoring_lock", lambda _db: True)
     monkeypatch.setattr(sched, "_release_engine_scoring_lock", lambda _db: None)
 
@@ -201,7 +201,7 @@ def test_scheduled_engine_scoring_after_analysis_default(monkeypatch):
 
 
 def test_run_scheduled_analysis_chains_engine_scoring(monkeypatch):
-    monkeypatch.setattr(sched, "_list_subscription_ids", lambda _db: ["sub-1"])
+    monkeypatch.setattr(sched, "list_subscription_ids", lambda _db: ["sub-1"])
     monkeypatch.setattr(sched, "_has_active_analysis_job", lambda _db, _sub: False)
     monkeypatch.setattr(sched, "scheduled_engine_scoring_enabled", lambda: True)
     monkeypatch.setattr(sched, "scheduled_engine_scoring_after_analysis", lambda: True)

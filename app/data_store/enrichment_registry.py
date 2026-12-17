@@ -169,7 +169,7 @@ def iter_enrichment_models() -> list[type]:
 
 def clear_all_enrichment_tables(session) -> None:
     """Delete all rows from every per-type enrichment table (tests/admin)."""
-    for model in iter_existing_enrichment_models(session.get_bind()):
+    for model in iter_existing_enrichment_models(session.connection()):
         session.query(model).delete()
 
 
