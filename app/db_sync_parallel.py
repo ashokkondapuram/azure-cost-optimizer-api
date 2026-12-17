@@ -11,7 +11,7 @@ ARM_LIST_METHODS: dict[str, str] = {
     "containers/aks": "list_aks_clusters",
     "storage/account": "list_storage_accounts",
     "network/publicip": "list_public_ips",
-    "database/sql": "list_sql_servers",
+    "database/sql": "list_sql_servers_and_databases",
     "security/keyvault": "list_keyvaults",
     "appservice/webapp": "list_app_services",
     "appservice/plan": "list_app_service_plans",

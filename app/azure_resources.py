@@ -498,6 +498,20 @@ class AzureResourcesClient:
         data = _get(url, self._headers(), {"api-version": ARM_GET_API_VERSIONS["microsoft.sql/servers"]})
         return data.get("value", [])
 
+    def list_sql_servers_and_databases(self, subscription_id: str) -> list:
+        """Servers plus their databases; databases are child resources listed per server."""
+        servers = self.list_sql_servers(subscription_id)
+        out = list(servers)
+        for srv in servers:
+            try:
+                dbs = self.list_sql_databases(subscription_id, _rg_from_id(srv.get("id", "")), srv.get("name", ""))
+            except Exception as exc:
+                log.warning("sql_databases.list_failed", server=srv.get("name"), error=str(exc))
+                continue
+            # the implicit 'master' system database is not a billable inventory item
+            out.extend(d for d in dbs if (d.get("name") or "").lower() != "master")
+        return out
+
     def list_postgresql_flexible(self, subscription_id: str) -> list:
         url = f"{BASE}/subscriptions/{subscription_id}/providers/Microsoft.DBforPostgreSQL/flexibleServers"
         return get_all_pages(url, self._headers(), {"api-version": ARM_GET_API_VERSIONS["microsoft.dbforpostgresql/flexibleservers"]})

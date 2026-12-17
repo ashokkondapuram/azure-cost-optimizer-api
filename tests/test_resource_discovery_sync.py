@@ -71,3 +71,24 @@ def test_sync_resource_discovery_groups_and_upserts():
     assert result["free_skipped_unmapped_count"] == 1
     upsert.assert_called_once()
     db.commit.assert_called_once()
+
+
+def test_sql_databases_map_to_sql_inventory():
+    assert inventory_canonical_for_arm_type("Microsoft.Sql/servers/databases") == "database/sql"
+
+
+def test_list_sql_servers_and_databases_adds_children_without_master():
+    from app.azure_resources import AzureResourcesClient
+
+    server = {"id": "/subscriptions/s/resourceGroups/rg1/providers/Microsoft.Sql/servers/srv1", "name": "srv1"}
+    dbs = [
+        {"id": server["id"] + "/databases/master", "name": "master"},
+        {"id": server["id"] + "/databases/app", "name": "app", "sku": {"name": "S1", "tier": "Standard"}},
+    ]
+    client = AzureResourcesClient.__new__(AzureResourcesClient)
+    with patch.object(client, "list_sql_servers", return_value=[server]), patch.object(
+        client, "list_sql_databases", return_value=dbs,
+    ) as lsd:
+        out = client.list_sql_servers_and_databases("s")
+    lsd.assert_called_once_with("s", "rg1", "srv1")
+    assert [r["name"] for r in out] == ["srv1", "app"]

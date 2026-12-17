@@ -1776,11 +1776,16 @@ def batch_resource_lookup_route(
             entry["advanced_analysis"] = analysis
         if slim:
             if cached and (cached.get("snapshot") or {}).get("cost"):
-                cost_block = enrichment_drawer_entry(
+                cached_cost = enrichment_drawer_entry(
                     cached, include_metrics=False, include_recommendations=False,
-                ).get("cost")
-                if cost_block:
-                    entry["cost"] = cost_block
+                )
+                if cached_cost.get("cost"):
+                    # Same shape as drawer_cost_fields: the UI spread-merges this onto the row,
+                    # so the nested block must sit under "cost" or row.cost.billed_mtd stays stale.
+                    entry["cost"] = {
+                        **{k: cached_cost[k] for k in ("monthlyCostBilling", "monthlyCostUsd", "billingCurrency") if k in cached_cost},
+                        "cost": cached_cost["cost"],
+                    }
             if "cost" not in entry:
                 inv_row = _load_inventory_row(db, rid)
                 if inv_row:

@@ -191,3 +191,35 @@ def test_batch_resource_lookup_returns_metrics_and_analysis():
     assert entry["cost"]["monthlyCostBilling"] == pytest.approx(55.0)
     metrics_mock.assert_called_once()
     analysis_mock.assert_called_once_with(ANY, SUBSCRIPTION_ID, RESOURCE_ID, profile="drawer")
+
+
+def test_batch_resource_lookup_cached_cost_is_nested_under_cost():
+    """UI spread-merges entry.cost onto the row; billed_mtd must land in row.cost, not the row root."""
+    client = _auth_client()
+    from app.data_store.resource_enrichment import upsert_cost
+
+    db = SessionLocal()
+    try:
+        snap = db.query(ResourceSnapshot).filter(ResourceSnapshot.resource_id == RESOURCE_ID.lower()).one()
+        snap.monthly_cost_billing = 42.0
+        snap.monthly_cost_usd = 30.0
+        snap.billing_currency = "CAD"
+        upsert_cost(db, snap)
+        db.commit()
+    finally:
+        db.close()
+
+    resp = client.post(
+        "/optimize/resources/batch-lookup",
+        json={
+            "subscription_id": SUBSCRIPTION_ID,
+            "resource_ids": [RESOURCE_ID],
+            "include_metrics": False,
+            "include_advanced_analysis": False,
+            "profile": "drawer",
+        },
+    )
+    assert resp.status_code == 200
+    cost = resp.json()["items"][RESOURCE_ID.lower()]["cost"]
+    assert cost["cost"]["billed_mtd"] == pytest.approx(42.0)
+    assert cost["monthlyCostBilling"] == pytest.approx(42.0)

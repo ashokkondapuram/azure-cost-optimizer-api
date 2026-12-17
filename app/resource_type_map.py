@@ -43,6 +43,7 @@ ARM_PROVIDER_TO_INTERNAL: dict[str, str] = {
     # Databases
     "microsoft.sql/servers": "database/sql",
     "microsoft.sql/databases": "database/sql",
+    "microsoft.sql/servers/databases": "database/sql",
     "microsoft.documentdb/databaseaccounts": "database/cosmosdb",
     "microsoft.dbforpostgresql/flexibleservers": "database/postgresql",
     "microsoft.dbforpostgresql/servers": "database/postgresql",
