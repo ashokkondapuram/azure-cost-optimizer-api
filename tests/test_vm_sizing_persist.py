@@ -60,7 +60,7 @@ def _utilization() -> dict:
     }
 
 
-@patch("app.optimizer.resource_engines.compute.vm.helpers.estimate_vm_sku_savings")
+@patch("app.azure_retail_pricing.estimate_vm_sku_savings")
 def test_build_vm_sizing_finding_dict_cross_family(mock_retail):
     mock_retail.return_value = {
         "current_sku_monthly_usd": 120.0,
@@ -85,7 +85,7 @@ def test_build_vm_sizing_finding_dict_cross_family(mock_retail):
     assert "Standard_B1ls" in finding["recommendation"]
 
 
-@patch("app.optimizer.resource_engines.compute.vm.helpers.estimate_vm_sku_savings")
+@patch("app.azure_retail_pricing.estimate_vm_sku_savings")
 def test_upsert_vm_sizing_open_finding_creates_open_row(mock_retail, db_session):
     mock_retail.return_value = {
         "current_sku_monthly_usd": 120.0,
@@ -119,7 +119,7 @@ def test_upsert_vm_sizing_open_finding_creates_open_row(mock_retail, db_session)
     assert evidence.get("sizing_action") == "cross_family"
 
 
-@patch("app.optimizer.resource_engines.compute.vm.helpers.estimate_vm_sku_savings")
+@patch("app.azure_retail_pricing.estimate_vm_sku_savings")
 def test_upsert_vm_sizing_open_finding_updates_existing(mock_retail, db_session):
     mock_retail.return_value = {
         "current_sku_monthly_usd": 120.0,
@@ -194,7 +194,9 @@ def test_compute_vm_sizing_recommendation_blends_export_cost(mock_retail, mock_r
     )
     assert recommendation is not None
     assert pricing is not None
-    assert pricing["current_monthly_cost_usd"] == pytest.approx(95.0)
+    # Billed cost is passed to the retail estimator (which derives the run-rate); the old
+    # current_monthly_cost_usd blend field no longer exists in the pricing payload.
+    assert mock_retail.call_args.kwargs["actual_monthly_cost"] == pytest.approx(95.0)
 
 
 def test_normalize_monthly_cost_usd_accepts_cost_map_entry():

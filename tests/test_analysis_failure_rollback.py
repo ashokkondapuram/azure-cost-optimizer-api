@@ -22,8 +22,10 @@ def db():
         session.close()
 
 
-def test_analysis_persists_without_pre_close(db):
+def test_analysis_persists_without_pre_close(db, monkeypatch):
     """Open findings are upserted in persist_optimization_run, not bulk-closed first."""
+    # Default routing hands off to the unified pipeline; this test targets the legacy path.
+    monkeypatch.setenv("ASSESSMENT_PIPELINE_ENABLED", "false")
     call_order: list[str] = []
 
     def fake_engine(*args, **kwargs):

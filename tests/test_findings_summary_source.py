@@ -30,24 +30,29 @@ def db():
     session.close()
 
 
-def _add_inventory(db):
-    db.add(
-        ResourceSnapshot(
-            id=str(uuid.uuid4()),
-            subscription_id=SUB,
-            resource_id=normalize_arm_id(INV_ID),
-            resource_name="vm-live",
-            resource_type="compute/vm",
-            resource_group="rg-live",
-            location="canadacentral",
-            state="running",
-            properties_json='{"provisioningState":"Succeeded"}',
-            tags_json="{}",
-            sku_json="{}",
-            is_active=True,
-            synced_at=datetime.now(timezone.utc),
+def _rid(name: str) -> str:
+    return normalize_arm_id(INV_ID.replace("vm-live", name))
+
+
+def _add_inventory(db, names=("vm-live",)):
+    for name in names:
+        db.add(
+            ResourceSnapshot(
+                id=str(uuid.uuid4()),
+                subscription_id=SUB,
+                resource_id=_rid(name),
+                resource_name=name,
+                resource_type="compute/vm",
+                resource_group="rg-live",
+                location="canadacentral",
+                state="running",
+                properties_json='{"provisioningState":"Succeeded"}',
+                tags_json="{}",
+                sku_json="{}",
+                is_active=True,
+                synced_at=datetime.now(timezone.utc),
+            )
         )
-    )
 
 
 def test_classify_finding_source_buckets():
@@ -70,12 +75,13 @@ def test_classify_finding_source_buckets():
 
 
 def test_build_findings_summary_by_source_sums_to_action_centre_total(db):
-    _add_inventory(db)
+    # Action centre shows one row per resource, so each finding gets its own resource.
+    _add_inventory(db, names=("vm-cost", "vm-advisor", "vm-gov", "vm-metric"))
     db.add_all([
         OptimizationFinding(
             id="f-cost",
             subscription_id=SUB,
-            resource_id=normalize_arm_id(INV_ID),
+            resource_id=_rid("vm-cost"),
             status="open",
             severity="HIGH",
             category="COMPUTE",
@@ -84,7 +90,7 @@ def test_build_findings_summary_by_source_sums_to_action_centre_total(db):
         OptimizationFinding(
             id="f-advisor",
             subscription_id=SUB,
-            resource_id=normalize_arm_id(INV_ID),
+            resource_id=_rid("vm-advisor"),
             status="open",
             severity="MEDIUM",
             category="RELIABILITY",
@@ -93,7 +99,7 @@ def test_build_findings_summary_by_source_sums_to_action_centre_total(db):
         OptimizationFinding(
             id="f-gov",
             subscription_id=SUB,
-            resource_id=normalize_arm_id(INV_ID),
+            resource_id=_rid("vm-gov"),
             status="open",
             severity="LOW",
             category="GOVERNANCE",
@@ -102,7 +108,7 @@ def test_build_findings_summary_by_source_sums_to_action_centre_total(db):
         OptimizationFinding(
             id="f-metric",
             subscription_id=SUB,
-            resource_id=normalize_arm_id(INV_ID),
+            resource_id=_rid("vm-metric"),
             status="open",
             severity="INFO",
             category="METRIC",
@@ -120,4 +126,4 @@ def test_build_findings_summary_by_source_sums_to_action_centre_total(db):
     assert summary["by_source"]["reliability_security"] == 1
     assert summary["by_source"]["governance"] == 1
     assert sum(summary["by_source"].values()) == summary["open_findings"]
-    assert summary["resources_with_findings"] == 1
+    assert summary["resources_with_findings"] == 3

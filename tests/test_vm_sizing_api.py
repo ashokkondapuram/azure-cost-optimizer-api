@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 
 from app.database import SessionLocal, init_db
 from app.focus_mapping import normalize_arm_id
-from app.integration_app import app, resource_client
+from app.integration_app import app
+from app.routers.resources_inventory import resource_client
 from app.models import ResourceSnapshot
 from app.user_auth import ROLE_ADMIN, ROLE_VIEWER
 from tests.auth_helpers import auth_header, seed_app_user
@@ -59,7 +60,7 @@ def test_vm_sizing_requires_admin():
     assert resp.status_code == 403
 
 
-@patch("app.integration_app.resource_cost_map_from_db")
+@patch("app.cost_db.resource_cost_map_from_db")
 @patch.object(resource_client, "get_vm_cpu_metrics")
 @patch.object(resource_client, "list_vm_sizes")
 @patch.object(resource_client, "get_vm")
@@ -101,7 +102,7 @@ def test_get_vm_sizing_extracts_usd_from_cost_map(
         assert pricing.get("current_monthly_cost_usd") == pytest.approx(95.0)
 
 
-@patch("app.integration_app.resource_cost_map_from_db")
+@patch("app.cost_db.resource_cost_map_from_db")
 @patch.object(resource_client, "get_vm_cpu_metrics")
 @patch.object(resource_client, "list_vm_sizes")
 @patch.object(resource_client, "get_vm")

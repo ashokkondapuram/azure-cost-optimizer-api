@@ -83,7 +83,7 @@ def test_vm_sizing_emits_without_retail_when_downsize(mock_pricing, _catalog, en
 
 @patch("app.optimizer.resource_engines.compute.vm.analysis.vm_catalog", return_value=[])
 @patch("app.vm_cost_decision.compute_vm_resize_pricing")
-@patch("app.optimizer.resource_engines.compute.vm.analysis.recommend_vm_sku")
+@patch("it_services.compute_vm.engine.analysis.recommend_vm_sku")
 def test_vm_sizing_emits_cross_family_without_retail(mock_recommend, mock_pricing, _catalog, engine):
     from app.optimizer.resource_engines.compute.vm.analysis import analyze_vms
     from app.vm_sizing import VmSizingRecommendation

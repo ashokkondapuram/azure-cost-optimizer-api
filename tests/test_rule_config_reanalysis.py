@@ -78,11 +78,11 @@ def test_load_cached_resource_facts_from_open_findings(db_session):
     assert cached[rid]["disk_read_iops"] == 4.0
 
 
-@patch("app.batch_analyzer.execute_batch_job")
-@patch("app.subscription_store.list_subscriptions_db")
+@patch("app.batch_analyzer.run_batch_job_safely")
+@patch("app.subscription_store.list_active_subscription_ids")
 def test_queue_rule_config_reanalysis_enqueues_jobs(mock_list_subs, mock_execute, db_session):
     db = db_session
-    mock_list_subs.return_value = [{"subscriptionId": "sub-a"}]
+    mock_list_subs.return_value = ["sub-a"]
     background_tasks = MagicMock()
 
     result = queue_rule_config_reanalysis(db, background_tasks, profile="default")
@@ -111,8 +111,12 @@ def test_run_db_analysis_skips_azure_fetch_when_requested(
     mock_metrics,
     mock_cached,
     db_session,
+    monkeypatch,
 ):
     from app.analysis.orchestrator import run_db_analysis
+
+    # Default routing hands off to the unified pipeline; this test targets the legacy path.
+    monkeypatch.setenv("ASSESSMENT_PIPELINE_ENABLED", "false")
 
     mock_inventory.return_value = (
         {"disks": [{"id": "/subscriptions/sub-a/.../disks/d1", "properties": {"diskState": "Attached"}}]},

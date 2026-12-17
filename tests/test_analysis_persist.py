@@ -41,7 +41,7 @@ def _finding_payload(
         "detail": "Evaluate Reservations or Savings Plans.",
         "recommendation": "Group always-on compute by family and region.",
         "estimated_savings_usd": savings,
-        "evidence": {"vm_size": "Standard_D4s_v3"},
+        "evidence": {"vm_size": "Standard_D4s_v3", "rule_source": "rule_engine"},
     }
 
 

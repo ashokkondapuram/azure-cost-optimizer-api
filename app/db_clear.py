@@ -138,7 +138,7 @@ def _delete_recommendation_executions(
 
 def _delete_enrichment_rows(db: Session, subscription_id: Optional[str] = None) -> dict[str, int]:
     deleted: dict[str, int] = {}
-    for model in iter_existing_enrichment_models(db.get_bind()):
+    for model in iter_existing_enrichment_models(db.connection()):  # engine-level inspector would roll back pending deletes on single-connection SQLite
         deleted[model.__tablename__] = _delete_model_rows(db, model, subscription_id)
     return deleted
 
